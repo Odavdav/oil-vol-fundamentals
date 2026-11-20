@@ -1,0 +1,45 @@
+# All parameters live here. Rules/thresholds are calibrated on `calibration` only.
+period:
+  start: "2007-05-10"
+  end: "2024-04-05"
+split:
+  calibration: {start: "2007-05-10", end: "2015-12-31"}
+  test:        {start: "2016-01-01", end: "2024-04-05"}
+
+paths:
+  raw: data/raw
+  processed: data/processed
+  figures: figures
+
+data:
+  ovx_file: fred_OVXCLS.csv
+  tbill_file: fred_DTB3.csv
+  stocks_us_file: eia_WCESTUS1_us_crude_stocks_weekly.csv
+  stocks_cushing_file: eia_W_EPC0_SAX_YCUOK_MBBL_cushing_stocks_weekly.csv
+  opec_file: opec_meetings.csv
+  futures_series: [RCLC1, RCLC2, RCLC3, RCLC4]
+
+vol:
+  annualization_days: 252
+  forward_window_days: 21
+
+fundamentals:
+  stocks_seasonal_years: 5
+  hac_lags: 21
+  event_window_days: 10
+
+backtest:
+  underlying_contract: 2
+  option_days_to_expiry_cal: 30
+  holding_days_trading: 21
+  contract_size_bbl: 1000
+  vega_usd_per_volpt: 10000
+  entry_cost_volpt: 0.5
+  futures_cost_usd_per_contract: 2.0   # assumption, to be justified
+  hedge_frequency: daily
+  sensitivities:
+    cost_multipliers: [0, 1, 2]
+    sell_vol_offset_volpt: [0, -2]
+    hedge_frequency: [daily, weekly]
+
+seed: 42
