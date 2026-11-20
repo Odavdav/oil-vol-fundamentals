@@ -18,13 +18,15 @@ data:
   stocks_cushing_file: eia_W_EPC0_SAX_YCUOK_MBBL_cushing_stocks_weekly.csv
   opec_file: opec_meetings.csv
   futures_series: [RCLC1, RCLC2, RCLC3, RCLC4]
+  tbill_fill: ffill                   # bond-market holidays (Columbus/Veterans Day) when OVX trades
 
 vol:
   annualization_days: 252
   forward_window_days: 21
 
 fundamentals:
-  stocks_seasonal_years: 5
+  stocks_seasonal_years: 5            # target window for the same-week average
+  stocks_seasonal_min_years: 3        # Cushing data starts 2004-04: use 3-5 past years until 2009-04
   hac_lags: 21
   event_window_days: 10
 
