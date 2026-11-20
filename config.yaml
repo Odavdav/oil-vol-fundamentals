@@ -17,7 +17,7 @@ data:
   stocks_us_file: eia_WCESTUS1_us_crude_stocks_weekly.csv
   stocks_cushing_file: eia_W_EPC0_SAX_YCUOK_MBBL_cushing_stocks_weekly.csv
   opec_file: opec_meetings.csv
-  futures_series: [RCLC1, RCLC2, RCLC3, RCLC4]
+  futures_files: eia_RCLC{n}_futures_daily.xls   # n = 1..4
   tbill_fill: ffill                   # bond-market holidays (Columbus/Veterans Day) when OVX trades
 
 vol:

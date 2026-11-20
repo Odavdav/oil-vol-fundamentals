@@ -4,12 +4,12 @@ Files in this folder are untouched downloads (only renamed). Never edit them by 
 
 | File | Series | Source URL | Downloaded | Coverage | Status |
 |---|---|---|---|---|---|
-| `fred_OVXCLS.csv` | OVXCLS (CBOE Crude Oil ETF Volatility Index, vol points) | https://fred.stlouisfed.org/graph/fredgraph.csv?id=OVXCLS | 2026-11-20 | 2007-05-10 → 2025-11-19 | OK for study period. **Re-download** to get data up to today (trade note). |
+| `fred_OVXCLS.csv` | OVXCLS (CBOE Crude Oil ETF Volatility Index, vol points) | https://fred.stlouisfed.org/graph/fredgraph.csv?id=OVXCLS | 2026-11-20 (re-downloaded) | 2007-05-10 → 2026-11-19 | OK. |
 | `fred_DTB3.csv` | DTB3 (3-month T-bill, secondary market, % discount basis) | https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3 | 2026-11-20 (re-downloaded) | 2006-11-20 → 2026-11-18 | OK. Identical to the first download on overlapping dates. |
 | `eia_WCESTUS1_us_crude_stocks_weekly.csv` | WCESTUS1, Weekly U.S. Ending Stocks excl. SPR of Crude Oil (kbbl) | https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W | 2026-11-20 | week ending 1982-08-20 → 2026-11-13 | OK. 4-line header, dates M/D/YYYY, newest first. |
 | `eia_W_EPC0_SAX_YCUOK_MBBL_cushing_stocks_weekly.csv` | W_EPC0_SAX_YCUOK_MBBL, Weekly Cushing OK Ending Stocks excl. SPR (kbbl) | https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=W_EPC0_SAX_YCUOK_MBBL&f=W | 2026-11-20 | week ending 2004-04-09 → 2026-11-13 | OK. Earliest data EIA publishes for Cushing: shorter seasonal window before 2009 (see notes). |
 | `opec_meetings.csv` | OPEC / OPEC+ meeting list (hand-built) | opec.org press releases and OPEC publications (one URL per row in `source`) | 2026-11-20 | 2007-09-11 → 2023-11-30, 68 meetings | Built; 26 rows still need a manual check (see below). |
-| WTI futures `RCLC1`–`RCLC4` | NYMEX settlements via EIA | https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RCLC1&f=D | — | — | **To download.** |
+| `eia_RCLC{1..4}_futures_daily.xls` | RCLC1–RCLC4, NYMEX WTI futures settlements, contracts 1–4 (USD/bbl) | https://www.eia.gov/dnav/pet/hist_xls/RCLC1d.xls (change 1 → 2, 3, 4) | 2026-11-20 | 1983-04-04 → 2024-04-05 | OK, with known defects (see below). |
 
 ## Quality check (2026-11-20)
 
@@ -45,3 +45,23 @@ Columns: `date, type, decision, meeting, verified, source, notes`
   2023-04-02 surprise voluntary cuts (announcement by individual countries, not a meeting); OPEC Conferences after 2020-03 that took no production
   decision (180th-186th); 2024-06-02 37th ONOMM (after the study period).
 - opec.org blocks scripted downloads (HTTP 402) on index pages and on many old pages, so the list cannot be rebuilt automatically.
+
+## WTI futures: known defects (checked 2026-11-20, study period only)
+
+- **Fake holiday rows:** 11 days in 2018–2019 are exchange holidays where EIA repeats the previous settlement for all four contracts
+  (2018-01-01, 01-15, 02-19, 03-30, 05-28, 07-04, 09-03, 11-22, 12-25, 2019-04-19, 11-28).
+  `src/data_loader.py` drops any row where all four prices equal the previous day's.
+- **Missing trading days:** 14 days where OVX has a value but EIA has no settlement, mostly Columbus/Veterans Day 2015–2019,
+  the day after Thanksgiving (2016, 2017, 2020, 2021), 2016-06-02, 2021-04-02 and 2021-12-24. On these dates the next
+  return covers two days. The effect on realized vol is small (14 of ~4,250 days); not filled.
+- **Single missing prices:** 6 days with one contract missing (2009-02-27 F4; 2011-04-28 F4; 2011-05-03 F4; 2011-05-23 F3; 2011-05-31 F1; 2011-07-15 F1). Left as NaN.
+- **Negative price:** F1 = −37.63 on 2020-04-20 (real). Option work uses F2.
+- OVX has no value on 3 futures trading days (2012-10-29/30 Hurricane Sandy, 2018-12-05 Bush funeral). Left as NaN.
+
+## Processed data (`python -m src.data_loader`)
+
+- `data/processed/daily_panel.csv`: one row per NYMEX trading day 2007-05-10 → 2024-04-05 (4,247 days; index = EIA
+  settlement dates after removing fake rows). Columns: F1–F4, OVX, T-bill (+ flag when forward-filled), latest **released**
+  U.S. and Cushing stocks with their `week_ending`, `eia_release_day`, `opec_meeting_day` (weekend/holiday meetings moved
+  to the next trading day) with decision and meeting name, `is_calibration`.
+- `data/processed/weekly_stocks.csv`: weekly stocks with their computed release date.
