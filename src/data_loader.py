@@ -53,6 +53,25 @@ def load_opec(raw_dir: Path, filename: str) -> pd.DataFrame:
 
 # ---------- panel ----------
 
+def align_weekly_to_days(weekly: pd.DataFrame, days: pd.DatetimeIndex) -> pd.DataFrame:
+    """Latest weekly observation RELEASED on or before each trading day (no look-ahead).
+
+    weekly: indexed by week-ending date, with a `release_date` column. A release on a non-trading
+    day becomes usable on the next trading day. Adds `eia_release_day` (True on usable-release days).
+    """
+    rel = weekly.copy()
+    rel["week_ending"] = rel.index
+    rel = rel.reset_index(drop=True)
+    rel["avail_date"] = next_trading_day(rel["release_date"], days).to_numpy()
+    rel = rel.dropna(subset=["avail_date"]).sort_values(["avail_date", "week_ending"], kind="stable")
+    rel = rel.drop_duplicates("avail_date", keep="last").set_index("avail_date")
+    release_days = rel.index[rel["release_date"].to_numpy() >= days[0]]
+    rel = rel.drop(columns="release_date")
+    out = rel.reindex(rel.index.union(days)).ffill().reindex(days)
+    out["eia_release_day"] = days.isin(release_days)
+    return out
+
+
 def build_weekly_stocks(cfg: dict) -> pd.DataFrame:
     raw = ROOT / cfg["paths"]["raw"]
     d = cfg["data"]
@@ -88,18 +107,8 @@ def build_daily_panel(cfg: dict) -> pd.DataFrame:
 
     # Weekly stocks: value known from its release date onward (no look-ahead).
     weekly = build_weekly_stocks(cfg)
-    rel = weekly.reset_index().rename(columns={"index": "week_ending"})
-    rel["avail_date"] = next_trading_day(rel["release_date"], days)
-    rel = rel.dropna(subset=["avail_date"]).drop_duplicates("avail_date", keep="last").set_index("avail_date")
-    for col in ["stocks_us_kbbl", "stocks_cushing_kbbl", "week_ending"]:
-        panel[col] = rel[col].reindex(days).ffill()
-    panel["eia_release_day"] = days.isin(rel.index)
-    # Rows before the first release inside the window still get the latest past release.
-    first = rel.index[rel.index >= days[0]].min()
-    prior = rel[rel.index < days[0]]
-    if len(prior):
-        for col in ["stocks_us_kbbl", "stocks_cushing_kbbl", "week_ending"]:
-            panel.loc[panel.index < first, col] = prior[col].iloc[-1]
+    known = align_weekly_to_days(weekly, days)
+    panel = panel.join(known)
 
     # OPEC / OPEC+ meetings mapped to the next trading day when on a weekend/holiday.
     opec = load_opec(raw, d["opec_file"])
@@ -124,6 +133,16 @@ def main() -> None:
     panel = build_daily_panel(cfg)
     panel.to_csv(out / "daily_panel.csv")
     print(f"daily_panel: {len(panel)} days, {panel.index.min().date()} -> {panel.index.max().date()}")
+    from src.features import build_features
+    feats = build_features(cfg, panel)
+    feats.to_csv(out / "features.csv")
+    print(f"features: {feats.shape[1]} columns")
+
+
+def load_processed(name: str = "features") -> pd.DataFrame:
+    cfg = load_config()
+    return pd.read_csv(ROOT / cfg["paths"]["processed"] / f"{name}.csv", index_col="date",
+                       parse_dates=["date", "week_ending"])
 
 
 if __name__ == "__main__":
