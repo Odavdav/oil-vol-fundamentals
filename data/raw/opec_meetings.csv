@@ -1,1 +1,69 @@
-date,type,decision,source
+date,type,decision,meeting,verified,source,notes
+2007-09-11,ordinary,hike,145th OPEC Conference,partial,https://www.opec.org/pr-detail/514-11-oct-2007.html,"+0.5 mb/d from 1 Nov 2007 (decision from OPEC Bulletin 2007-09, not in the resolutions page)"
+2007-12-05,extraordinary,hold,146th (Extraordinary) OPEC Conference (Abu Dhabi),no,https://www.opec.org/opec_web/en/press_room/1006.htm,Production kept unchanged
+2008-02-01,extraordinary,hold,147th (Extraordinary) OPEC Conference,no,https://www.opec.org/assets/assetdb/annual-report-2008.pdf,Current production judged sufficient
+2008-03-05,ordinary,hold,148th OPEC Conference,no,https://www.opec.org/opec_web/en/961.htm,Maintain production levels
+2008-09-10,ordinary,cut,149th OPEC Conference,yes,https://www.opec.org/pr-detail/469-10-sep-2008.html,"Meeting 9-10 Sep; return to Sep-2007 allocations (28.8 mb/d), i.e. remove over-production"
+2008-10-24,extraordinary,cut,150th (Extraordinary) OPEC Conference,no,https://www.opec.org/assets/assetdb/momr-november-2008.pdf,-1.5 mb/d from 1 Nov 2008
+2008-12-17,extraordinary,cut,151st (Extraordinary) OPEC Conference (Oran),no,https://www.opec.org/assets/assetdb/bulletin-2009-01.pdf,-4.2 mb/d from Sep-2008 actual levels
+2009-03-15,ordinary,hold,152nd OPEC Conference,no,https://www.opec.org/assets/assetdb/bulletin-2009-03.pdf,Sunday; agreement left unchanged
+2009-05-28,extraordinary,hold,153rd OPEC Conference,no,https://www.opec.org/assets/assetdb/bulletin-2009-09.pdf,Decision and meeting type not confirmed by fetched sources: TO CHECK
+2009-09-09,ordinary,hold,154th OPEC Conference,no,https://www.opec.org/assets/assetdb/bulletin-2009-09.pdf,Status quo on ceiling
+2009-12-22,extraordinary,hold,155th (Extraordinary) OPEC Conference (Luanda),no,https://www.opec.org/assets/assetdb/bulletin-2010-01.pdf,Ceiling 24.845 mb/d kept
+2010-03-17,ordinary,hold,156th OPEC Conference,yes,https://www.opec.org/pr-detail/198-17-mar-2010.html,Ceiling unchanged
+2010-10-14,ordinary,hold,157th OPEC Conference,yes,https://www.opec.org/pr-detail/190-14-oct-2010.html,Production levels unchanged
+2010-12-11,extraordinary,hold,158th (Extraordinary) OPEC Conference (Quito),no,https://www.opec.org/assets/assetdb/bulletin-2010-12.pdf,Saturday; ceiling unchanged
+2011-06-08,ordinary,hold,159th OPEC Conference,no,https://www.opec.org/assets/assetdb/bulletin-2011-06.pdf,"No agreement (proposal to raise ceiling rejected)"
+2011-12-14,ordinary,hold,160th OPEC Conference,no,https://www.opec.org/assets/assetdb/asb-2017.pdf,"OPEC frames it as 'maintain total OPEC production of 30.0 mb/d'; first ceiling incl. Iraq, roughly equal to actual output"
+2012-06-14,ordinary,hold,161st OPEC Conference,no,https://www.opec.org/opec_web/en/press_room/2307.htm,Agreement maintained (30.0 mb/d)
+2012-12-12,ordinary,hold,162nd OPEC Conference,yes,https://www.opec.org/pr-detail/109-12-dec-2012.html,Maintain 30.0 mb/d
+2013-05-31,ordinary,hold,163rd OPEC Conference,no,https://www.opec.org/assets/assetdb/bulletin-2013-07.pdf,Maintain 30.0 mb/d
+2013-12-04,ordinary,hold,164th OPEC Conference,no,https://www.opec.org/assets/assetdb/bulletin-2013-11.pdf,Maintain 30.0 mb/d
+2014-06-11,ordinary,hold,165th OPEC Conference,yes,https://www.opec.org/pr-detail/90-11-jun-2014.html,Adhere to 30.0 mb/d
+2014-11-27,ordinary,hold,166th OPEC Conference,yes,https://www.opec.org/pr-detail/84-27-nov-2014.html,Maintain 30.0 mb/d despite price collapse
+2015-06-05,ordinary,hold,167th OPEC Conference,no,https://www.opec.org/assets/assetdb/bulletin-2015-06.pdf,Maintain 30.0 mb/d
+2015-12-04,ordinary,hold,168th OPEC Conference,partial,https://www.opec.org/pr-detail/443-04-dec-2015.html,Fetched page is the opening address (date only); no new ceiling agreed: TO CHECK
+2016-06-02,ordinary,hold,169th OPEC Conference,partial,https://www.opec.org/pr-detail/508-02-jun-2016.html,Fetched page is the opening address (date only); no change: TO CHECK
+2016-09-28,extraordinary,cut,170th (Extraordinary) OPEC Conference (Algiers),yes,https://www.opec.org/pr-detail/495-28-sep-2016.html,Target range 32.5-33.0 mb/d (Algiers Accord)
+2016-11-30,ordinary,cut,171st OPEC Conference,yes,https://www.opec.org/pr-detail/458-30-nov-2016.html,"-1.2 mb/d, target 32.5 mb/d from 1 Jan 2017"
+2016-12-10,ONOMM,cut,1st OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/457-10-dec-2016.html,Saturday; non-OPEC -558 kb/d (Declaration of Cooperation)
+2017-05-25,ONOMM,hold,172nd OPEC Conference + 2nd ONOMM,yes,https://www.opec.org/pr-detail/415-25-may-2017.html,Cuts extended 9 months from 1 Jul 2017
+2017-11-30,ONOMM,hold,173rd OPEC Conference + 3rd ONOMM,yes,https://www.opec.org/pr-detail/385-30-nov-2017.html,Cuts extended to end-2018
+2018-06-22,ordinary,hike,174th OPEC Conference,yes,https://www.opec.org/pr-detail/363-22-jun-2018.html,Conformity brought down to 100% from 1 Jul 2018 (was ~150%)
+2018-06-23,ONOMM,hike,4th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/362-23-jun-2018.html,Saturday; overall conformity 100% from 1 Jul 2018
+2018-12-06,ordinary,cut,175th OPEC Conference,yes,https://www.opec.org/pr-detail/338-07-dec-2018.html,OPEC -0.8 mb/d from Oct-2018 levels from Jan 2019
+2018-12-07,ONOMM,cut,5th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/339-07-dec-2018.html,-1.2 mb/d total from Jan 2019
+2019-07-01,ordinary,hold,176th OPEC Conference,no,https://www.opec.org/assets/assetdb/asb-2024.pdf,Cuts extended 9 months
+2019-07-02,ONOMM,hold,6th OPEC and non-OPEC Ministerial Meeting,no,https://www.opec.org/press-releases-2019.html,Cuts extended; Charter of Cooperation signed: decision TO CHECK
+2019-12-05,ordinary,cut,177th OPEC Conference,yes,https://www.opec.org/pr-detail/320-06-dec-2019.html,Supports extra -0.5 mb/d from Jan 2020
+2019-12-06,ONOMM,cut,7th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/319-06-dec-2019.html,"Extra -0.5 mb/d, total 1.7 mb/d from Jan 2020"
+2020-03-05,extraordinary,cut,178th (Extraordinary) OPEC Conference,yes,https://opec.org/pr-detail/316-05-mar-2020.html,Recommends extra -1.5 mb/d; conditional on non-OPEC (rejected next day)
+2020-03-06,ONOMM,hold,8th OPEC and non-OPEC Ministerial Meeting,no,https://www.opec.org/assets/assetdb/annual-report-2020.pdf,"No agreement; existing cuts lapse 31 Mar 2020 (start of price war). Coded hold = no decision taken"
+2020-04-09,ONOMM,cut,9th (Extraordinary) OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/313-09-apr-2020.html,-10 mb/d from 1 May; conditional on Mexico
+2020-04-12,ONOMM,cut,10th (Extraordinary) OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/310-12-apr-2020.html,Sunday; final deal -9.7 mb/d from 1 May 2020
+2020-06-06,ONOMM,hold,179th OPEC Conference + 11th ONOMM,yes,https://www.opec.org/pr-detail/306-06-jun-2020.html,Saturday; 9.7 mb/d cut extended to end-July
+2020-12-03,ONOMM,hike,12th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/281-03-dec-2020.html,+0.5 mb/d from Jan 2021 (cut 7.7 -> 7.2 mb/d); monthly meetings from then on
+2021-01-05,ONOMM,cut,13th OPEC and non-OPEC Ministerial Meeting,partial,https://www.opec.org/pr-detail/277-05-jan-2021.html,"Russia/Kazakhstan +75 kb/d Feb-Mar, but Saudi voluntary -1 mb/d Feb-Mar announced at the meeting (not in the release) -> net cut: TO CHECK"
+2021-03-04,ONOMM,hike,14th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/270-04-mar-2021.html,"Small: April = March levels except Russia +130, Kazakhstan +20 kb/d"
+2021-04-01,ONOMM,hike,15th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/268-01-apr-2021.html,Phased increases for May-July 2021
+2021-04-27,ONOMM,hike,16th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/267-27-apr-2021.html,Confirms June-July increases
+2021-06-01,ONOMM,hike,17th OPEC and non-OPEC Ministerial Meeting,no,https://www.opec.org/press-releases-2021.html,Confirms July increase: TO CHECK
+2021-07-05,ONOMM,hold,18th OPEC and non-OPEC Ministerial Meeting (called off),no,https://www.opec.org/press-releases-2021.html,"Opened 1 Jul, adjourned 2 Jul, called off 5 Jul (US holiday); no decision"
+2021-07-18,ONOMM,hike,19th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/209-18-jul-2021.html,Sunday; +0.4 mb/d per month from Aug 2021
+2021-09-01,ONOMM,hike,20th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/207-01-sep-2021.html,+0.4 mb/d for Oct 2021
+2021-10-04,ONOMM,hike,21st OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/179-04-oct-2021.html,+0.4 mb/d for Nov 2021
+2021-11-04,ONOMM,hike,22nd OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/168-04-nov-2021.html,+0.4 mb/d for Dec 2021
+2021-12-02,ONOMM,hike,23rd OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/165-02-dec-2021.html,+0.4 mb/d for Jan 2022
+2022-01-04,ONOMM,hike,24th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/151-04-jan-2022.html,+0.4 mb/d for Feb 2022
+2022-02-02,ONOMM,hike,25th OPEC and non-OPEC Ministerial Meeting,no,https://www.opec.org/press-releases-2022.html,+0.4 mb/d for Mar 2022 (from OPEC ASB)
+2022-03-02,ONOMM,hike,26th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/136-02-mar-2022.html,+0.4 mb/d for Apr 2022
+2022-03-31,ONOMM,hike,27th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/130-31-mar-2022.html,+0.432 mb/d for May 2022
+2022-05-05,ONOMM,hike,28th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/129-05-may-2022.html,+0.432 mb/d for Jun 2022
+2022-06-02,ONOMM,hike,29th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/127-02-jun-2022.html,+0.648 mb/d for Jul 2022
+2022-06-30,ONOMM,hike,30th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/103-30-jun-2022.html,+0.648 mb/d for Aug 2022
+2022-08-03,ONOMM,hike,31st OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/80-03-aug-2022.html,+0.1 mb/d for Sep 2022
+2022-09-05,ONOMM,cut,32nd OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/78-05-sep-2022.html,US Labor Day; back to Aug-2022 levels for Oct (-0.1 mb/d)
+2022-10-05,ONOMM,cut,33rd OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/73-05-oct-2022.html,-2 mb/d from Nov 2022
+2022-12-04,ONOMM,hold,34th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/69-04-dec-2022.html,Sunday; 33rd ONOMM decision reaffirmed
+2023-06-04,ONOMM,cut,35th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/55-04-jun-2023.html,Sunday; 2024 total set at 40.46 mb/d (Saudi extra voluntary -1 mb/d for July not in the release)
+2023-11-30,ONOMM,cut,36th OPEC and non-OPEC Ministerial Meeting,yes,https://www.opec.org/pr-detail/38-30-nov-2023.html,Voluntary cuts totalling 2.2 mb/d for Q1 2024 (ministerial release: https://www.opec.org/pr-detail/39-30-nov-2023.html)

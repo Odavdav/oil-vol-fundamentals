@@ -8,7 +8,7 @@ Files in this folder are untouched downloads (only renamed). Never edit them by 
 | `fred_DTB3.csv` | DTB3 (3-month T-bill, secondary market, % discount basis) | https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3 | 2026-11-20 (re-downloaded) | 2006-11-20 → 2026-11-18 | OK. Identical to the first download on overlapping dates. |
 | `eia_WCESTUS1_us_crude_stocks_weekly.csv` | WCESTUS1, Weekly U.S. Ending Stocks excl. SPR of Crude Oil (kbbl) | https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W | 2026-11-20 | week ending 1982-08-20 → 2026-11-13 | OK. 4-line header, dates M/D/YYYY, newest first. |
 | `eia_W_EPC0_SAX_YCUOK_MBBL_cushing_stocks_weekly.csv` | W_EPC0_SAX_YCUOK_MBBL, Weekly Cushing OK Ending Stocks excl. SPR (kbbl) | https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=W_EPC0_SAX_YCUOK_MBBL&f=W | 2026-11-20 | week ending 2004-04-09 → 2026-11-13 | OK. Earliest data EIA publishes for Cushing: shorter seasonal window before 2009 (see notes). |
-| `opec_meetings.csv` | OPEC+ meeting list (hand-built) | opec.org press releases (one URL per row in `source`) | — | — | **To build.** |
+| `opec_meetings.csv` | OPEC / OPEC+ meeting list (hand-built) | opec.org press releases and OPEC publications (one URL per row in `source`) | 2026-11-20 | 2007-09-11 → 2023-11-30, 68 meetings | Built; 26 rows still need a manual check (see below). |
 | WTI futures `RCLC1`–`RCLC4` | NYMEX settlements via EIA | https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RCLC1&f=D | — | — | **To download.** |
 
 ## Quality check (2026-11-20)
@@ -23,3 +23,25 @@ Files in this folder are untouched downloads (only renamed). Never edit them by 
   (3 years at the start of the study, 5 years from 2009-04 onward). U.S. stocks always use 5 years.
 - DTB3 has 33 extra missing days inside the study period where OVX trades: Columbus Day, Veterans Day and 2021-12-24
   (bond market closed, equity/options open). **Decision:** forward-fill the T-bill rate on those days (rate barely moves overnight).
+
+## OPEC meeting list (`opec_meetings.csv`)
+
+Columns: `date, type, decision, meeting, verified, source, notes`
+(`meeting`, `verified`, `notes` added to the planned schema for traceability).
+
+- **Scope:** every OPEC Conference meeting (to 2020-03) and every OPEC and non-OPEC Ministerial Meeting (ONOMM, from 2016-12)
+  in 2007-05-10 → 2024-04-05. When a Conference and an ONOMM fall on the same day, there is one row (`type = ONOMM`).
+- **`type`:** `ordinary`, `extraordinary` (OPEC Conference) or `ONOMM`. `ONOMM` was added: the original type list had no value for OPEC+ ministerial meetings.
+- **`date`:** day the decision was announced (last day of the meeting). 9 meetings fall on a weekend and 2 on US holidays
+  (2021-07-05, 2022-09-05): the event code must map them to the **next trading day**.
+- **`decision`** rule: direction of the change in production levels set at that meeting for the following period,
+  including voluntary cuts announced at the meeting. Extension of an existing cut = `hold`. No agreement = `hold`.
+  Judgment calls are explained in `notes` (2008-09-10, 2011-12-14, 2020-03-05/06, 2021-01-05).
+- **`verified`:** `yes` = opec.org press release opened and date + decision confirmed; `partial` = page opened but only the date
+  confirmed; `no` = opec.org refused automated access (HTTP 402), so the row relies on search excerpts of OPEC publications.
+  Rows marked `no`/`partial` or "TO CHECK" should be checked by hand in a browser.
+- **Excluded (document in the note):** standalone JMMC meetings (monitoring committee, no decision power);
+  2008-11-29 Cairo consultative meeting (no decision); 2016-04-17 Doha producers' meeting (not an OPEC meeting, failed);
+  2023-04-02 surprise voluntary cuts (announcement by individual countries, not a meeting); OPEC Conferences after 2020-03 that took no production
+  decision (180th-186th); 2024-06-02 37th ONOMM (after the study period).
+- opec.org blocks scripted downloads (HTTP 402) on index pages and on many old pages, so the list cannot be rebuilt automatically.
