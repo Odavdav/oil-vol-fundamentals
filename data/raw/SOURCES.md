@@ -28,24 +28,30 @@ Files in this folder are untouched downloads (only renamed). Never edit them by 
 ## OPEC meeting list (`opec_meetings.csv`)
 
 Columns: `date, type, decision, meeting, verified, source, notes`
-(`meeting`, `verified`, `notes` added to the planned schema for traceability).
+(`meeting`, `verified`, `notes` added to the planned schema for traceability). Rebuilt and checked by hand in a browser
+(2026-11-21): 100 rows, 2007-09-11 → 2026-11-01; **70 rows fall in the study period** (≤ 2024-04-05), the rest is context
+for the trade note only.
 
-- **Scope:** every OPEC Conference meeting (to 2020-03) and every OPEC and non-OPEC Ministerial Meeting (ONOMM, from 2016-12)
-  in 2007-05-10 → 2024-04-05. When a Conference and an ONOMM fall on the same day, there is one row (`type = ONOMM`).
-- **`type`:** `ordinary`, `extraordinary` (OPEC Conference) or `ONOMM`. `ONOMM` was added: the original type list had no value for OPEC+ ministerial meetings.
-- **`date`:** day the decision was announced (last day of the meeting). 9 meetings fall on a weekend and 2 on US holidays
-  (2021-07-05, 2022-09-05): the event code must map them to the **next trading day**.
-- **`decision`** rule: direction of the change in production levels set at that meeting for the following period,
-  including voluntary cuts announced at the meeting. Extension of an existing cut = `hold`. No agreement = `hold`.
-  Judgment calls are explained in `notes` (2008-09-10, 2011-12-14, 2020-03-05/06, 2021-01-05).
-- **`verified`:** `yes` = opec.org press release opened and date + decision confirmed; `partial` = page opened but only the date
-  confirmed; `no` = opec.org refused automated access (HTTP 402), so the row relies on search excerpts of OPEC publications.
-  Rows marked `no`/`partial` or "TO CHECK" should be checked by hand in a browser.
-- **Excluded (document in the note):** standalone JMMC meetings (monitoring committee, no decision power);
-  2008-11-29 Cairo consultative meeting (no decision); 2016-04-17 Doha producers' meeting (not an OPEC meeting, failed);
-  2023-04-02 surprise voluntary cuts (announcement by individual countries, not a meeting); OPEC Conferences after 2020-03 that took no production
-  decision (180th-186th); 2024-06-02 37th ONOMM (after the study period).
-- opec.org blocks scripted downloads (HTTP 402) on index pages and on many old pages, so the list cannot be rebuilt automatically.
+- **Scope:** every OPEC Conference meeting (to 2020-03), every OPEC and non-OPEC Ministerial Meeting (ONOMM, from 2016-12),
+  and every announcement of the group of OPEC+ countries making voluntary cuts (from 2023-04). When a Conference and an ONOMM
+  fall on the same day there is one row (`type = ONOMM`); an ONOMM and a voluntary-group decision on the same day are two rows
+  (4 dates, all after the study period).
+- **`type`:** `ordinary`, `extraordinary` (OPEC Conference), `ONOMM`, or `voluntary` (decision of the voluntary-cut group,
+  e.g. the 2023-04-02 surprise cut).
+- **`date`:** day the decision was announced (last day of the meeting). Weekend and US-holiday dates are mapped by the code to the
+  **next trading day**.
+- **`decision`** rule: direction of the change in production levels set for the following period, including voluntary cuts.
+  Extension of an existing cut = `hold`. No agreement = `hold`. Judgment calls are explained in `notes`.
+- **`verified`:** `yes` = official OPEC press release opened in a browser, date and decision confirmed (97 rows); `press` = no OPEC
+  release exists (no agreement in 2011-06 and 2020-03, or a surprise announcement by individual countries in 2023-04), so date and
+  decision come from trade press (Oil & Gas Journal, Axios, Argus) (3 rows).
+- **How the code uses it:** all types mark an OPEC+ decision day in the panel (`opec_meeting_day`: event variance, OVX event study).
+  The exploratory event trade only uses meetings known in advance: `ordinary` and `ONOMM`, excluding any labelled *Extraordinary*
+  (config `opec_event`); `voluntary` announcements are excluded there.
+- **Excluded:** standalone JMMC meetings (monitoring committee, no decision power); 2008-11-29 Cairo consultative meeting (no
+  decision); 2016-04-17 Doha producers' meeting (not an OPEC meeting, failed); OPEC Conferences after 2020-03 that took no production
+  decision (180th–186th).
+- opec.org blocks scripted downloads (HTTP 402) on many pages: the list was checked manually, it cannot be rebuilt automatically.
 
 ## WTI futures: known defects (checked 2026-11-20, study period only)
 

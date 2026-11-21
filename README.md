@@ -16,7 +16,7 @@ Calibration period 2007-05 → 2015-12, out-of-sample test period 2016-01 → 20
 4. **The P&L is explained.** Daily P&L follows the gamma–theta formula ½ΓF²(σ²Δt − R²) with a correlation of 0.99. The greek attribution leaves 2.5% unexplained on ordinary days; the gap grows only near expiry and in crashes, where any second-order expansion breaks down. An exact repricing decomposition explains every month.
 
 **Write-ups**
-- [Technical note](report/technical_note.pdf) (3 pages): method, results and limits.
+- [Technical note](report/technical_note.pdf) (4 pages): method, results and limits.
 - [Trade note](report/trade_note.pdf) (1 page): a current-market view on selling WTI vol around the 29 Nov 2026 OPEC+ meeting, with instrument, vega size, risk and exit rules.
 
 ## Method in brief
@@ -74,7 +74,7 @@ Python ≥ 3.11. Raw data is committed; everything in `data/processed/`, `figure
 - **No bid-ask or skew data.** Option costs are assumptions, and strikes are exactly at the money.
 - **EIA futures data end on 2024-04-05.** The trade note uses Yahoo Finance contract prices.
 - **Stock release dates are approximated** by a Wednesday rule (Thursday in holiday weeks).
-- **The OPEC+ meeting list is hand-built.** Sources and verification status are logged per row.
+- **The OPEC+ meeting list is hand-built** and checked by hand against official OPEC releases (3 of 70 study-period rows rely on trade press because no release exists).
 - **Capital, margin and crisis liquidity are not modelled.** The Sharpe ratio is computed on P&L, and it understates the risk of a short-gamma book whose drawdown equals about four years of average P&L.
 
 ## Acknowledgements

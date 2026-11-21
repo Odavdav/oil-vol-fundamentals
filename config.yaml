@@ -54,7 +54,7 @@ backtest:
     hedge_every_days: [1, 5]
 
 opec_event:                            # exploratory (designed after the notebook-03 event study); fixed before running
-  scheduled_types: [ordinary, ONOMM]   # known in advance; extraordinary meetings excluded (look-ahead)
+  scheduled_types: [ordinary, ONOMM]   # known in advance; extraordinary meetings and voluntary-group announcements excluded (look-ahead)
   exclude_name_contains: "Extraordinary"   # e.g. the April 2020 emergency OPEC+ meetings
   cluster_gap_days: 5                  # meetings < 5 trading days apart = one event
   hold_days_after: 5                   # buy back 5 trading days after the last meeting day

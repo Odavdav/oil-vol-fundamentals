@@ -104,7 +104,7 @@ def build() -> None:
     s.append(H("1. Data and construction"))
     s.append(P(
         "<b>Data.</b> NYMEX WTI settlements for contracts 1–4 (EIA), OVX and the 3-month T-bill (FRED), EIA weekly commercial crude stocks for the "
-        "U.S. and Cushing, and a hand-built list of 68 OPEC/OPEC+ meetings with one source per row. The sample is split once: "
+        "U.S. and Cushing, and a hand-built list of 70 OPEC/OPEC+ decision days with one source per row, checked against official releases. The sample is split once: "
         "<b>calibration 2007-05-10 → 2015-12-31, test 2016-01-01 → 2024-04-05</b>; every threshold and rule is chosen on calibration data only, "
         "and a unit test checks that changing the test period leaves the selected rule unchanged."))
     s.append(P(
@@ -160,6 +160,8 @@ def build() -> None:
         f"and {asym.loc[('test', 'r_pos_x_backw'), 't_hac']:.1f}). In a tight market, upside risk is priced relatively more: the signature of call skew, "
         "measured without any strike-level option data."))
     s.append(fig("03_vrp_by_fundamentals", 168, S, "Figure 2 — Mean VRP by Cushing-stock tercile (edges from calibration) and by curve regime.", 0.39))
+    s.append(fig("03_spot_vol_asymmetry", 118, S, "Figure 3 — Same-day change in OVX by daily return of contract 2, split by the curve regime at the previous close "
+                 "(2007–2024 excluding Feb–Jun 2020; bars = ±2 standard errors).", 0.5))
 
     s.append(H("4. The strategy: delta-hedged short straddle"))
     s.append(P(
@@ -175,14 +177,14 @@ def build() -> None:
                    ("Profitable cycles", lambda r: f"{r.hit_rate_cycles:.0%} of {r.n_cycles:.0f}"),
                    ("Days invested", lambda r: f"{r.share_days_invested:.0%}"), ("Total costs", lambda r: m(r.total_costs_usd))]:
         rows.append([lab, f(u_c), f(u_t), f(c_t)])
-    s.append(table(rows, S, [36, 42, 42, 42]))
+    s.append(KeepTogether([table(rows, S, [36, 42, 42, 42])]))
     s.append(Spacer(1, 3))
     s.append(P(
         f"<b>Out of sample, selling every month works but thinly; the Cushing rule does not help.</b> The unconditional strategy keeps about 2.6 vol "
         f"pts of vega per cycle after costs. Its test-period profit is uneven: about $0.1m a year in 2016–2019 (Sharpe 0.26), then strong in 2020–2024 "
         f"— 2020 itself ends positive, because straddles sold at OVX levels of 60–100 after the crash earned more than March lost. The conditional "
         f"variant sells only 30 of 107 test cycles; its smaller drawdown comes from being out of the market, not from better timing."))
-    s.append(fig("04_cumulative_pnl", 168, S, "Figure 3 — Cumulative P&amp;L, USD 10k vega per vol point, after costs.", 0.4))
+    s.append(fig("04_cumulative_pnl", 168, S, "Figure 4 — Cumulative P&amp;L, USD 10k vega per vol point, after costs.", 0.4))
     s.append(P(
         f"<b>Sensitivities (test period).</b> The decisive assumption is the selling price. OVX uses the VIX method on USO options, so it includes the "
         f"smile and sits above at-the-money vol. Applying an offset to both the sale and the daily marks, the strategy breaks even when OVX overstates "
@@ -190,7 +192,7 @@ def build() -> None:
         f"suggests a gap of 0–1.5 pts: a positive but small margin. Doubling all costs lowers the Sharpe from "
         f"{ch.loc[('unconditional', 1, 1), 'sharpe']:.2f} to {ch.loc[('unconditional', 1, 2), 'sharpe']:.2f}; weekly instead of daily hedging gives "
         f"the same Sharpe ({ch.loc[('unconditional', 5, 1), 'sharpe']:.2f}) with more P&amp;L and more volatility."))
-    s.append(fig("04_breakeven_offset", 120, S, "Figure 4 — Test-period annual P&amp;L when selling at OVX minus 0–5 vol points.", 0.5))
+    s.append(fig("04_breakeven_offset", 120, S, "Figure 5 — Test-period annual P&amp;L when selling at OVX minus 0–5 vol points.", 0.5))
     s.append(P(
         f"<b>Checks.</b> (i) The engine's option P&amp;L equals full Black-76 repricing every day (unit test). (ii) Daily P&amp;L from futures moves and time "
         f"follows ½ΓF²(σ²Δt − R²) with a correlation of {corr_far:.2f} when more than 5 days remain. (iii) Attribution: with greeks at the previous close "
@@ -212,7 +214,7 @@ def build() -> None:
         "<b>Limits.</b> OVX is computed on USO options with the VIX method: it approximates, and on average overstates, WTI at-the-money implied vol, "
         "and USO's roll policy changed in 2020. There are no bid-ask or skew data, so option costs and the OVX–ATM gap are assumptions covered by "
         "sensitivities; strikes are exactly at the money. EIA futures data end on 2024-04-05. Stock release dates follow a Wednesday rule. The OPEC "
-        "list is hand-built (26 of 68 rows not fully verified against an official release). Capital, margin and crisis liquidity are not modelled, so the Sharpe ratio is on "
+        "list is hand-built (checked by hand; 3 of 70 rows rely on trade press because no OPEC release exists). Capital, margin and crisis liquidity are not modelled, so the Sharpe ratio is on "
         "P&amp;L, and its symmetric treatment of risk understates a short-gamma book whose drawdown equals about four years of average P&amp;L."))
     s.append(P(
         "<b>Next steps with better data.</b> (1) Price the trade on WTI option settlements by strike and expiry (CME data) to measure the true OVX–ATM gap "
