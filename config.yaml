@@ -41,16 +41,16 @@ robustness:
 
 backtest:
   underlying_contract: 2
-  option_days_to_expiry_cal: 30
-  holding_days_trading: 21
+  option_days_to_expiry_cal: 30        # held to expiry (~21 trading days), then the next one is sold
   contract_size_bbl: 1000
-  vega_usd_per_volpt: 10000
-  entry_cost_volpt: 0.5
-  futures_cost_usd_per_contract: 2.0   # assumption, to be justified
-  hedge_frequency: daily
+  vega_usd_per_volpt: 10000            # initial straddle vega
+  entry_cost_volpt: 0.5                # assumption: half bid-ask on the options, paid on each sale
+  futures_cost_usd_per_contract: 7.0   # assumption: half a 1-tick spread ($5) + exchange/clearing/broker fees (~$2)
+  hedge_every_days: 1                  # 1 = daily delta hedge at settlement, 5 = weekly
+  sell_offset_volpts: 0                # base case: sell at OVX
   sensitivities:
     cost_multipliers: [0, 1, 2]
-    sell_vol_offset_volpt: [0, -2]
-    hedge_frequency: [daily, weekly]
+    sell_vol_offset_volpt: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]   # sell at OVX minus this
+    hedge_every_days: [1, 5]
 
 seed: 42

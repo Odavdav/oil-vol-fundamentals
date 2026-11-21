@@ -4,7 +4,7 @@ Study of the volatility risk premium (VRP) on WTI crude oil, conditioned on phys
 (curve shape, crude stocks, EIA releases, OPEC+ meetings), and a delta-hedged short-straddle strategy
 tested out of sample. Free public data only (EIA, FRED).
 
-**Status: work in progress** (milestones 1–3 done: data, core library, curve and VRP analysis, VRP vs fundamentals).
+**Status: work in progress** (milestones 1–4 done: data, core library, curve and VRP analysis, VRP vs fundamentals, straddle backtest).
 
 ## Setup
 
