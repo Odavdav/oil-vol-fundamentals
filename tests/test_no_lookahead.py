@@ -45,3 +45,19 @@ def test_seasonal_deviation_uses_past_only():
     trunc = seasonal_deviation(s.loc[:"2015-06-12"])
     common = trunc.index
     np.testing.assert_allclose(full.loc[common, "dev_kbbl"], trunc["dev_kbbl"], equal_nan=True)
+
+
+def test_rule_selection_ignores_test_period():
+    """The conditioning rule must be identical whatever happens after the calibration end."""
+    from src.data_loader import load_processed
+    from src.fundamentals import calibration_mask, select_rule
+    cfg = load_config()
+    df = load_processed("features")
+    rule, table = select_rule(df, cfg)
+    shocked = df.copy()
+    test = ~calibration_mask(df.index, cfg)
+    cols = ["vrp2_vol", "slope", "stocks_cushing_dev_pct", "stocks_us_dev_pct", "ovx"]
+    shocked.loc[test, cols] = shocked.loc[test, cols] * -5 + 3
+    rule2, table2 = select_rule(shocked, cfg)
+    assert rule == rule2
+    pd.testing.assert_frame_equal(table, table2)

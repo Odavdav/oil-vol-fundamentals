@@ -29,6 +29,14 @@ fundamentals:
   stocks_seasonal_min_years: 3        # Cushing data starts 2004-04: use 3-5 past years until 2009-04
   hac_lags: 21
   event_window_days: 10
+  rule:                               # selection procedure fixed in advance, run on calibration only
+    target: vrp2_vol
+    candidates: [slope, stocks_cushing_dev_pct, stocks_us_dev_pct, ovx]
+    min_abs_t_hac: 2.0                # below this, no rule: the conditional strategy = unconditional
+    skip_quantile: 0.3333             # skip the least favourable third of calibration days
+
+robustness:
+  exclude_episode: ["2020-02-01", "2020-06-30"]   # COVID crash / negative WTI, reported separately
 
 backtest:
   underlying_contract: 2
