@@ -8,8 +8,8 @@ import pandas as pd
 import statsmodels.api as sm
 
 # Display scaling: regressions are run on these units (vol points, % of F4, % of seasonal average).
-UNITS = {"slope": 100, "ovx": 100, "stocks_cushing_dev_pct": 1, "stocks_us_dev_pct": 1}
-LABELS = {"slope": "curve slope (F1−F4)/F4, %", "ovx": "OVX level, vol pts",
+UNITS = {"slope": 100, "ovx": 100, "vix": 100, "stocks_cushing_dev_pct": 1, "stocks_us_dev_pct": 1}
+LABELS = {"slope": "curve slope (F1−F4)/F4, %", "ovx": "OVX level, vol pts", "vix": "VIX level, vol pts",
           "stocks_cushing_dev_pct": "Cushing stocks vs 5-yr avg, %",
           "stocks_us_dev_pct": "U.S. stocks vs 5-yr avg, %"}
 
@@ -203,7 +203,7 @@ def binned_spot_vol(df: pd.DataFrame, ret: str = "r2", edges=(-6, -4, -2.5, -1.5
 
 # ---------- trading rule (selected on calibration only) ----------
 
-def select_rule(df: pd.DataFrame, cfg: dict) -> tuple[dict | None, pd.DataFrame]:
+def select_rule(df: pd.DataFrame, cfg: dict, candidates=None) -> tuple[dict | None, pd.DataFrame]:
     """Pick the conditioning rule using CALIBRATION rows only (enforced here, not by convention).
 
     Procedure (fixed in advance, parameters in config `fundamentals.rule`):
@@ -211,12 +211,13 @@ def select_rule(df: pd.DataFrame, cfg: dict) -> tuple[dict | None, pd.DataFrame]
     2. Keep the candidate with the largest |t_HAC|; if below `min_abs_t_hac`, no rule (unconditional).
     3. Direction = sign of its coefficient; skip the least favourable `skip_quantile` of calibration
        days: sell when the variable is above (positive coef) or below (negative coef) that quantile.
+    `candidates` overrides the config list (used for the post-hoc VIX analysis only).
     """
     rc = cfg["fundamentals"]["rule"]
     cal = df.loc[calibration_mask(df.index, cfg)]
     lags = cfg["fundamentals"]["hac_lags"]
     rows = []
-    for v in rc["candidates"]:
+    for v in (candidates or rc["candidates"]):
         h = hac_ols(cal[rc["target"]] * 100, scaled(cal, [v]), lags).loc[v]
         rows.append({"variable": v, "coef": h["coef"], "t_classic": h["t_classic"], "t_hac": h["t_hac"],
                      "n_obs": h["n_obs"], "r2": h["r2"]})
@@ -246,6 +247,8 @@ def apply_rule(df: pd.DataFrame, rule: dict | None) -> pd.Series:
 def rule_check(df: pd.DataFrame, cfg: dict, rule: dict | None, y: str = "vrp2_vol") -> pd.DataFrame:
     """Mean VRP on signal vs no-signal days, per period, with HAC t of the difference.
     On the test period this is an out-of-sample check of the premium itself (not of the strategy P&L)."""
+    if rule is None:
+        raise ValueError("No rule selected (no candidate passed the calibration t-stat threshold): nothing to check.")
     sig = apply_rule(df, rule)
     lags = cfg["fundamentals"]["hac_lags"]
     rows = []

@@ -99,6 +99,7 @@ def build_daily_panel(cfg: dict) -> pd.DataFrame:
 
     ovx = load_fred(raw, d["ovx_file"])
     panel["ovx_volpts"] = ovx.reindex(days)
+    panel["vix_volpts"] = load_fred(raw, d["vix_file"]).reindex(days)  # post-hoc analysis only
 
     tbill = load_fred(raw, d["tbill_file"])
     # Bond-market holidays when NYMEX trades (Columbus/Veterans Day): forward-fill, see config.

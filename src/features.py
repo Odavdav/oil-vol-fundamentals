@@ -35,6 +35,7 @@ def build_features(cfg: dict, panel: pd.DataFrame) -> pd.DataFrame:
 
     w, ann = cfg["vol"]["forward_window_days"], cfg["vol"]["annualization_days"]
     df["ovx"] = df["ovx_volpts"] / 100
+    df["vix"] = df["vix_volpts"] / 100
     for k in (1, 2):
         df[f"rv{k}_fwd"] = realized_vol(df[f"r{k}"], w, ann, forward=True)
         df[f"rv{k}_bwd"] = realized_vol(df[f"r{k}"], w, ann, forward=False)

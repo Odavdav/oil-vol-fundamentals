@@ -13,6 +13,7 @@ paths:
 
 data:
   ovx_file: fred_OVXCLS.csv
+  vix_file: fred_VIXCLS.csv           # secondary (post-hoc) analysis only
   tbill_file: fred_DTB3.csv
   stocks_us_file: eia_WCESTUS1_us_crude_stocks_weekly.csv
   stocks_cushing_file: eia_W_EPC0_SAX_YCUOK_MBBL_cushing_stocks_weekly.csv
