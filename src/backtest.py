@@ -53,6 +53,19 @@ def straddle_greeks(F, K, T, r, sigma) -> dict[str, np.ndarray]:
 
 # ---------- cycles ----------
 
+def make_cycle(days: pd.DatetimeIndex, fm_ord: np.ndarray, i: int, j: int, bc: dict, i_exit: int | None = None) -> dict:
+    """One position: sold at the close of days[i], option expiry days[j], closed at days[i_exit] (default: expiry).
+    Underlying = contract `underlying_contract` at entry, or the next one if it expires on/before the option."""
+    expiry = days[j]
+    k = bc["underlying_contract"]
+    month = pd.Period(ordinal=int(fm_ord[i]) + k - 1, freq="M")
+    if wti_expiry(month) <= expiry:          # option must expire before its underlying
+        k, month = k + 1, month + 1
+    i_exit = j if i_exit is None else i_exit
+    return {"start": days[i], "expiry": expiry, "i_start": i, "i_expiry": j, "i_exit": i_exit, "exit": days[i_exit],
+            "contract_at_entry": k, "delivery_month": month, "underlying_expiry": wti_expiry(month), "n_days": i_exit - i}
+
+
 def build_cycles(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     """Chain of non-overlapping cycles over the whole sample (shared by all variants)."""
     bc = cfg["backtest"]
@@ -65,14 +78,7 @@ def build_cycles(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
         j = days.searchsorted(target, side="right") - 1
         if target > days[-1] or j <= i:
             break
-        expiry = days[j]
-        k = bc["underlying_contract"]
-        month = pd.Period(ordinal=int(fm_ord[i]) + k - 1, freq="M")
-        if wti_expiry(month) <= expiry:          # option must expire before its underlying
-            k, month = k + 1, month + 1
-        rows.append({"start": start, "expiry": expiry, "i_start": i, "i_expiry": j,
-                     "contract_at_entry": k, "delivery_month": month,
-                     "underlying_expiry": wti_expiry(month), "n_days": j - i})
+        rows.append(make_cycle(days, fm_ord, i, j, bc))
         i = j
     cyc = pd.DataFrame(rows)
     cyc.index.name = "cycle"
@@ -112,7 +118,9 @@ def run_backtest(df: pd.DataFrame, cfg: dict, cycles: pd.DataFrame, active=None,
     fm_ord = front_month_ordinals(df.index)
     out = []
     for cid, c in cycles.loc[active].iterrows():
-        i0, i1 = c.i_start, c.i_expiry
+        i0 = c.i_start
+        i1 = int(c.i_exit) if "i_exit" in c and not pd.isna(c.i_exit) else c.i_expiry
+        early = i1 < c.i_expiry
         dates = df.index[i0:i1 + 1]
         F = contract_price(df, c.delivery_month, i0, i1, fm_ord)
         if (F <= 0).any() or np.isnan(F).any():
@@ -136,6 +144,8 @@ def run_backtest(df: pd.DataFrame, cfg: dict, cycles: pd.DataFrame, active=None,
         fut_cost = cost_mult * bc["futures_cost_usd_per_contract"] * traded_contracts
         entry_cost = np.zeros(len(dates))
         entry_cost[0] = cost_mult * bc["entry_cost_volpt"] * vega_target
+        if early:   # buy back before expiry: pay the half spread again, on the vega left
+            entry_cost[-1] += cost_mult * bc["entry_cost_volpt"] * notional_bbl * g["vega"][-1] / 100
         cost = fut_cost + entry_cost
         out.append(pd.DataFrame({
             "cycle": cid, "date": dates, "F": F, "K": K, "T": T, "sigma": sig, "r": r, "dt": dt,

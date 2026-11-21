@@ -53,4 +53,11 @@ backtest:
     sell_vol_offset_volpt: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]   # sell at OVX minus this
     hedge_every_days: [1, 5]
 
+opec_event:                            # exploratory (designed after the notebook-03 event study); fixed before running
+  scheduled_types: [ordinary, ONOMM]   # known in advance; extraordinary meetings excluded (look-ahead)
+  exclude_name_contains: "Extraordinary"   # e.g. the April 2020 emergency OPEC+ meetings
+  cluster_gap_days: 5                  # meetings < 5 trading days apart = one event
+  hold_days_after: 5                   # buy back 5 trading days after the last meeting day
+  robustness_hold_days: [1, 3, 10]
+
 seed: 42
