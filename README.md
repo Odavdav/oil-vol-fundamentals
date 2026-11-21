@@ -13,3 +13,8 @@ python -m venv ~/.venvs/oil-vol && source ~/.venvs/oil-vol/bin/activate
 pip install -r requirements.txt
 pytest
 ```
+
+## Acknowledgements
+
+Code and analysis were developed with the help of Claude (Anthropic), used as an AI coding assistant.
+Research design, data choices and interpretation of the results are my own.
