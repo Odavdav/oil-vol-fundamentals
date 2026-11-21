@@ -6,7 +6,7 @@ Files in this folder are untouched downloads (only renamed). Never edit them by 
 |---|---|---|---|---|---|
 | `fred_OVXCLS.csv` | OVXCLS (CBOE Crude Oil ETF Volatility Index, vol points) | https://fred.stlouisfed.org/graph/fredgraph.csv?id=OVXCLS | 2026-11-20 (re-downloaded) | 2007-05-10 → 2026-11-19 | OK. |
 | `fred_VIXCLS.csv` | VIXCLS (CBOE Volatility Index, S&P 500 30-day implied vol, vol points) | https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS | 2026-11-21 | 1990-01-02 → 2026-11-19 | OK. Added after the milestone-3 test results were seen: used only in a secondary, post-hoc analysis. Missing on 3 panel days (2012-10-29/30 Hurricane Sandy, 2018-12-05), the same days as OVX. |
-| `fred_DTB3.csv` | DTB3 (3-month T-bill, secondary market, % discount basis) | https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3 | 2026-11-20 (re-downloaded) | 2006-11-20 → 2026-11-18 | OK. Identical to the first download on overlapping dates. |
+| `fred_DTB3.csv` | DTB3 (3-month T-bill, secondary market, % discount basis) | https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3 | 2026-11-21 (re-downloaded) | 2006-11-20 → 2026-11-19 | OK. Identical to the first download on overlapping dates. |
 | `eia_WCESTUS1_us_crude_stocks_weekly.csv` | WCESTUS1, Weekly U.S. Ending Stocks excl. SPR of Crude Oil (kbbl) | https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W | 2026-11-20 | week ending 1982-08-20 → 2026-11-13 | OK. 4-line header, dates M/D/YYYY, newest first. |
 | `eia_W_EPC0_SAX_YCUOK_MBBL_cushing_stocks_weekly.csv` | W_EPC0_SAX_YCUOK_MBBL, Weekly Cushing OK Ending Stocks excl. SPR (kbbl) | https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=W_EPC0_SAX_YCUOK_MBBL&f=W | 2026-11-20 | week ending 2004-04-09 → 2026-11-13 | OK. Earliest data EIA publishes for Cushing: shorter seasonal window before 2009 (see notes). |
 | `opec_meetings.csv` | OPEC / OPEC+ meeting list (hand-built) | opec.org press releases and OPEC publications (one URL per row in `source`) | 2026-11-20 | 2007-09-11 → 2023-11-30, 68 meetings | Built; 26 rows still need a manual check (see below). |
@@ -66,3 +66,19 @@ Columns: `date, type, decision, meeting, verified, source, notes`
   U.S. and Cushing stocks with their `week_ending`, `eia_release_day`, `opec_meeting_day` (weekend/holiday meetings moved
   to the next trading day) with decision and meeting name, `is_calibration`.
 - `data/processed/weekly_stocks.csv`: weekly stocks with their computed release date.
+
+## Current-market data (trade note only, never used in the backtests)
+
+Downloaded 2026-11-21 with `yfinance` (Yahoo Finance), daily, 2026-01-02 → 2026-11-20, columns date, Open, High, Low, Close, Volume (USD/bbl). Individual NYMEX WTI contracts, so no roll adjustment is needed:
+
+| File | Yahoo ticker | Contract |
+|---|---|---|
+| `yahoo_CL_front.csv` | `CL=F` | Yahoo continuous front month (rolls without adjustment: not used for returns) |
+| `yahoo_CLZ26.csv` | `CLZ26.NYM` | Dec 2026 (expired 2026-11-20) |
+| `yahoo_CLF27.csv` | `CLF27.NYM` | Jan 2027 = contract 1 from 2026-11-23 |
+| `yahoo_CLG27.csv` | `CLG27.NYM` | Feb 2027 = contract 2 from 2026-11-23 (trade-note underlying) |
+| `yahoo_CLH27.csv` | `CLH27.NYM` | Mar 2027 = contract 3 |
+| `yahoo_CLJ27.csv` | `CLJ27.NYM` | Apr 2027 = contract 4 |
+| `yahoo_CLK27.csv` | `CLK27.NYM` | May 2027 |
+
+Checks: no missing closes; CL=F equals CLZ26 on the last days; no gaps. OVX/VIX re-downloaded the same day were identical to the files above. Next OPEC+ ministerial meeting (42nd ONOMM): 2026-11-29 (Sunday), from the 41st ONOMM communiqué (https://spa.gov.sa/en/N2608060).

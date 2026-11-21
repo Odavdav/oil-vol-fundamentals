@@ -10,3 +10,4 @@ openpyxl>=3.1
 xlrd>=2.0               # EIA .xls files
 pytest>=8.0
 jupyter
+reportlab>=4.0        # PDF notes

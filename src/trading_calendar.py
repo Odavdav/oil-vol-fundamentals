@@ -55,7 +55,7 @@ def wti_expiry(delivery_month: pd.Period) -> pd.Timestamp:
     return anchor - 3 * bday
 
 
-def expiry_table(first: str = "2006-01", last: str = "2025-12") -> pd.Series:
+def expiry_table(first: str = "2006-01", last: str = "2030-12") -> pd.Series:
     """Expiry date indexed by delivery month (cached: computing NYMEX business days is slow)."""
     return _expiry_table(first, last).copy()
 
