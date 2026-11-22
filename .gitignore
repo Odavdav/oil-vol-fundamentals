@@ -9,7 +9,3 @@ data/processed/*
 !data/processed/.gitkeep
 .claude/settings.local.json
 
-# Private working notes (not for the public repo)
-CLAUDE.md
-PROJECT_OVERVIEW.md
-.claude/
