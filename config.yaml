@@ -49,6 +49,9 @@ backtest:
   futures_cost_usd_per_contract: 7.0   # assumption: half a 1-tick spread ($5) + exchange/clearing/broker fees (~$2)
   hedge_every_days: 1                  # 1 = daily delta hedge at settlement, 5 = weekly
   sell_offset_volpts: 0                # base case: sell at OVX
+  sizing:                              # variant: constant-risk sizing (base case = constant vega)
+    inverse_vol_cap: 1.5               # vega multiplier = calibration median OVX / OVX at entry, capped at 1.5x
+    robustness_caps: [1.25, 2.0, null] # null = no cap
   sensitivities:
     cost_multipliers: [0, 1, 2]
     sell_vol_offset_volpt: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]   # sell at OVX minus this

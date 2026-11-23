@@ -219,6 +219,18 @@ def build() -> None:
         f"the break-even on a calm day, but one day is not a history. Doubling all costs lowers the Sharpe from "
         f"{ch.loc[('unconditional', 1, 1), 'sharpe']:.2f} to {ch.loc[('unconditional', 1, 2), 'sharpe']:.2f}; weekly instead of daily hedging gives "
         f"the same Sharpe ({ch.loc[('unconditional', 5, 1), 'sharpe']:.2f}) with more P&amp;L and more volatility."))
+    sz = pd.read_csv(PROC / "04_sizing.csv").set_index(["sizing", "variant", "period"])
+    cv, iv = sz.loc[("constant vega", "unconditional", "test")], sz.loc[("1/vol, ceiling 1.5x", "unconditional", "test")]
+    ivn_c = sz.loc[("1/vol, no ceiling", "unconditional", "calibration")]
+    iv_c = sz.loc[("1/vol, ceiling 1.5x", "unconditional", "calibration")]
+    s.append(P(
+        f"<b>Sizing.</b> With constant vega, both the risk (≈ vega × σ for an ATM straddle) and the premium (≈ proportional to σ, since the relative "
+        f"VRP is flat) grow with the vol level, so the programme is dominated by high-vol periods. Constant-risk sizing scales each position's vega "
+        f"by the 2007–15 median OVX ({df.loc[:'2015-12-31', 'ovx_volpts'].median():.1f}) divided by OVX at entry, with a ceiling of 1.5× fixed in "
+        f"advance to limit exposure in calm markets. On 2016–24 it raises the Sharpe from {cv.sharpe:.2f} to <b>{iv.sharpe:.2f}</b> and cuts the max drawdown "
+        f"from {m(cv.max_drawdown_usd)} to {m(iv.max_drawdown_usd)}, for a lower annual P&amp;L ({k(iv.annual_pnl_usd)} vs {k(cv.annual_pnl_usd)}). The ceiling "
+        f"rarely binds after 2016 but matters in 2013–14, when OVX stayed low before the late-2014 collapse: without it the 2007–15 drawdown is "
+        f"{m(ivn_c.max_drawdown_usd)}, with it {m(iv_c.max_drawdown_usd)}."))
     s.append(fig("04_breakeven_offset", 120, S, "Figure 5 — Test-period annual P&amp;L when selling at OVX minus 0–5 vol points.", 0.5))
     s.append(P(
         f"<b>Checks.</b> (i) The engine's option P&amp;L equals full Black-76 repricing every day (unit test). (ii) Daily P&amp;L from futures moves and time "
@@ -247,8 +259,8 @@ def build() -> None:
     s.append(P(
         "<b>Next steps with better data.</b> (1) Price the trade on WTI option settlements by strike and expiry (CME data) to measure the true OVX–ATM gap "
         "and remove the main uncertainty. (2) Isolate the event premium of OPEC+ meetings with options expiring just before and just after each "
-        "meeting (calendar spreads), instead of a 30-day vol that dilutes it. (3) Add a risk overlay — protective wings (an iron fly) or vol-scaled "
-        "sizing — whose cost can only be measured with smile data."))
+        "meeting (calendar spreads), instead of a 30-day vol that dilutes it. (3) Cap the tail with protective wings (an iron fly), "
+        "whose cost can only be measured with smile data."))
 
     out = ROOT / "report"
     out.mkdir(exist_ok=True)

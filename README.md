@@ -14,6 +14,7 @@ Calibration period 2007-05 → 2015-12, out-of-sample test period 2016-01 → 20
    - **OPEC+ meeting days** move the market (daily vol about 1.4× normal); EIA stock releases don't.
    - **In a backwardated market**, rallies lower implied vol much less than in contango. This is the signature of call skew, measured without any strike-level option data.
 3. **A delta-hedged short straddle captures the premium out of sample, but thinly.** Run as 21 staggered books with USD 10k of vega in total, it earns **USD 319k a year in 2016–2024, with a Sharpe of 0.60** and a maximum drawdown of USD 1.4m. Most of that profit comes from 2021–2024. The edge disappears if OVX overstates the at-the-money vol you can actually sell by more than **about 2.5 vol points**.
+   - **Sizing by risk helps.** Scaling each position's vega by 1/OVX, with a 1.5× ceiling to avoid overexposure in calm markets, raises the 2016–2024 Sharpe to **0.73** and cuts the maximum drawdown to **USD 0.86m**.
 4. **The P&L is explained.** Daily P&L follows the gamma–theta formula ½ΓF²(σ²Δt − R²) with a correlation of 0.99. The greek attribution leaves 2.4% unexplained on ordinary days; the gap grows only near expiry and in crashes, where any second-order expansion breaks down. An exact repricing decomposition explains every month.
 
 **Write-ups**
@@ -31,7 +32,7 @@ Calibration period 2007-05 → 2015-12, out-of-sample test period 2016-01 → 20
   - The strategy runs **21 staggered books**, one trading day apart, with the total vega split equally. Each book sells a 30-day ATM straddle, priced with Black-76 at OVX, holds it to expiry and sells the next one. A new straddle is sold almost every day, as a desk would run a rolling option programme, so the result doesn't depend on an arbitrary start date.
   - Positions are delta-hedged daily with futures.
   - Costs: 0.5 vol pt per option sale and $7 per futures contract.
-  - Sensitivities: selling at OVX − 0 to 5 pts, costs ×0/×1/×2, daily vs weekly hedging.
+  - Sensitivities: selling at OVX − 0 to 5 pts, costs ×0/×1/×2, daily vs weekly hedging, and constant-risk sizing (vega ∝ 1/OVX, reference = 2007–2015 median OVX, ceiling 1.5×).
 
 ## Repository
 
@@ -49,7 +50,7 @@ src/                    library (notebooks only call these functions)
   ovx_atm_gap.py        OVX-method vol vs at-the-money vol on a USO option snapshot
   report_technical_note.py     PDF builder
 notebooks/              01 curve, 02 VRP, 03 fundamentals, 04 strategy (run, with outputs)
-tests/                  Black-76 identities, rolls, no look-ahead, backtest consistency (27 tests)
+tests/                  Black-76 identities, rolls, no look-ahead, backtest consistency (28 tests)
 data/raw/               untouched downloads + SOURCES.md (URLs, dates, checks) + OPEC meeting list
 figures/, report/       generated figures and PDFs
 config.yaml             all parameters: periods, split, sizing, costs, rule procedure
@@ -61,7 +62,7 @@ config.yaml             all parameters: periods, split, sizing, costs, rule proc
 python -m venv ~/.venvs/oil-vol && source ~/.venvs/oil-vol/bin/activate
 pip install -r requirements.txt
 python -m src.data_loader                      # builds data/processed/ from data/raw/
-pytest                                         # 27 tests
+pytest                                         # 28 tests
 jupyter nbconvert --to notebook --execute --inplace notebooks/0*.ipynb
 python -m src.report_technical_note            # report/technical_note.pdf
 ```

@@ -71,3 +71,15 @@ def test_greek_residual_small_on_normal_days(setup):
     a = A.attribute(B.run_backtest(df, cfg, cyc.iloc[:60]))
     diag = A.residual_diagnostics(a)
     assert diag.loc[(">15", "<2%"), "residual_pct_of_gross"] < 5
+
+
+def test_inverse_vol_sizing_uses_calibration_only_and_respects_ceiling(setup):
+    cfg, df, _ = setup
+    cap = cfg["backtest"]["sizing"]["inverse_vol_cap"]
+    m = B.inverse_vol_multiplier(df, cfg)
+    assert m.max() <= cap + 1e-12
+    shocked = df.copy()
+    test = shocked.index > pd.Timestamp(cfg["split"]["calibration"]["end"])
+    shocked.loc[test, "ovx_volpts"] *= 3                                   # test-period OVX does not move the reference
+    m2 = B.inverse_vol_multiplier(shocked, cfg)
+    pd.testing.assert_series_equal(m.loc[~test], m2.loc[~test])

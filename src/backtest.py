@@ -15,7 +15,8 @@ Mechanics (all parameters in config `backtest`):
 - Strike = futures settlement at entry (exact ATM; listed strikes are discrete, ignored).
 - Vol = OVX/100 minus a sell offset, used both at entry and for the daily marks (so the offset
   lowers the premium without creating a fake day-1 loss). Rate = 3-month T-bill /100.
-- Size: total initial vega = `vega_usd_per_volpt` (USD per vol point), split equally across books.
+- Size: total initial vega = `vega_usd_per_volpt` (USD per vol point), split equally across books. Optional
+  inverse-vol sizing (`size_mult`): each position's vega is scaled by reference OVX / OVX at entry, capped.
 - Hedge: futures position = straddle delta x notional, rebalanced at settlement every `hedge_every`
   trading days (1 = daily, 5 = weekly) and unwound at expiry. Fractional contracts allowed.
 - Cash: the premium received earns the T-bill rate (consistent with Black-76 discounting); interest
@@ -115,10 +116,26 @@ def contract_price(df: pd.DataFrame, month: pd.Period, i0: int, i1: int, fm_ord:
 
 # ---------- engine ----------
 
+def inverse_vol_multiplier(df: pd.DataFrame, cfg: dict, cap: float | None = None) -> pd.Series:
+    """Vega multiplier for constant-risk sizing: reference OVX / OVX on the day, capped at `cap`.
+
+    For an ATM straddle the daily P&L risk is roughly proportional to vega x vol, and the premium is roughly
+    proportional to vol (the relative VRP is flat across vol levels), so vega proportional to 1/vol keeps
+    both about constant over time. Reference = median OVX of the calibration period (no test data used).
+    The cap limits the position in calm markets, when the multiplier is largest."""
+    sc = cfg["backtest"]["sizing"]
+    cap = sc["inverse_vol_cap"] if cap is None else cap
+    cal_end = pd.Timestamp(cfg["split"]["calibration"]["end"])
+    ref = df.loc[:cal_end, "ovx_volpts"].median()
+    mult = ref / df["ovx_volpts"].ffill()
+    return mult.clip(upper=cap) if cap else mult
+
+
 def run_backtest(df: pd.DataFrame, cfg: dict, cycles: pd.DataFrame, active=None, cost_mult: float = 1.0,
-                 sell_offset_volpts: float = 0.0, hedge_every: int = 1) -> pd.DataFrame:
+                 sell_offset_volpts: float = 0.0, hedge_every: int = 1, size_mult: pd.Series | None = None) -> pd.DataFrame:
     """Simulate the strategy. Returns a long table: one row per (cycle, day), with marks, greeks,
-    hedge and P&L components (USD). `active` = boolean per cycle (None = all cycles traded)."""
+    hedge and P&L components (USD). `active` = boolean per cycle (None = all cycles traded).
+    `size_mult`: optional vega multiplier by date (taken at each cycle start), e.g. inverse_vol_multiplier."""
     bc = cfg["backtest"]
     sigma_all = (df["ovx_volpts"].ffill() - sell_offset_volpts).to_numpy() / 100   # OVX gaps: last value
     r_all = (df["tbill_pct"].ffill() / 100).to_numpy()
@@ -131,6 +148,8 @@ def run_backtest(df: pd.DataFrame, cfg: dict, cycles: pd.DataFrame, active=None,
                             "vega", "hedge_bbl", "option_pnl", "hedge_pnl", "carry", "cost"]}
     for cid, c in cycles.loc[active].iterrows():
         vega_target = bc["vega_usd_per_volpt"] * (c.vega_share if has_share else 1.0)
+        if size_mult is not None:
+            vega_target *= float(size_mult.loc[c.start])
         i0 = c.i_start
         i1 = int(c.i_exit) if "i_exit" in c and not pd.isna(c.i_exit) else c.i_expiry
         early = i1 < c.i_expiry
@@ -209,6 +228,8 @@ def metrics(long: pd.DataFrame, index: pd.DatetimeIndex, ann: int = 252) -> pd.S
         "share_days_invested": invested.mean(),
         "total_pnl_usd": pnl.sum(),
         "total_costs_usd": long["cost"].sum(),
+        "avg_vega_held_usd": (long["notional_bbl"] * long["vega"] / 100).groupby(long["date"]).sum()
+                             .reindex(index, fill_value=0.0).mean(),
     })
 
 
