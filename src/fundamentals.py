@@ -77,7 +77,8 @@ def tercile_edges(series_calibration: pd.Series) -> np.ndarray:
     return series_calibration.quantile([1 / 3, 2 / 3]).to_numpy()
 
 
-def conditional_vrp(df: pd.DataFrame, cfg: dict, var: str, y: str = "vrp2_vol", k: int = 2) -> pd.DataFrame:
+def conditional_vrp(df: pd.DataFrame, cfg: dict, var: str, y: str = "vrp2_vol", k: int = 2,
+                    unit: str = "volpts") -> pd.DataFrame:
     """Mean VRP by tercile of `var`. Tercile edges are computed on the CALIBRATION period only
     and applied unchanged to the test period. Includes OVX and realized vol to show which side moves."""
     edges = tercile_edges(df.loc[calibration_mask(df.index, cfg), var].dropna())
@@ -89,8 +90,8 @@ def conditional_vrp(df: pd.DataFrame, cfg: dict, var: str, y: str = "vrp2_vol", 
             s = sub.loc[b == lab]
             v = s[y].dropna() * 100
             t = hac_ols(v, None, lags).loc["const", "t_hac"] if len(v) > 30 else np.nan
-            rows.append({"period": pname, "bucket": lab, "n_days": len(v), "vrp_mean_volpts": v.mean(),
-                         "vrp_median_volpts": v.median(), "share_positive": (v > 0).mean(), "t_hac_mean": t,
+            rows.append({"period": pname, "bucket": lab, "n_days": len(v), f"vrp_mean_{unit}": v.mean(),
+                         f"vrp_median_{unit}": v.median(), "share_positive": (v > 0).mean(), "t_hac_mean": t,
                          "ovx_mean_volpts": s.loc[v.index, "ovx"].mean() * 100,
                          "rv_fwd_mean_volpts": s.loc[v.index, f"rv{k}_fwd"].mean() * 100})
     out = pd.DataFrame(rows).set_index(["period", "bucket"])

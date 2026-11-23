@@ -24,10 +24,15 @@ def realized_vol(returns: pd.Series, window: int = 21, ann: int = 252, forward: 
 
 
 def vrp(implied_vol: pd.Series, realized_fwd: pd.Series) -> pd.DataFrame:
-    """VRP in vol terms (implied - realized) and in variance terms (implied^2 - realized^2). Decimals."""
+    """VRP in vol terms (implied - realized), in variance terms (implied^2 - realized^2), and relative
+    (1 - realized / implied: the share of implied vol that is not realized). Decimals.
+
+    The relative VRP removes the mechanical link with the vol level: a 5-pt premium is large at OVX 25
+    and small at OVX 100."""
     return pd.DataFrame({
         "vrp_vol": implied_vol - realized_fwd,
         "vrp_var": implied_vol ** 2 - realized_fwd ** 2,
+        "vrp_rel": 1 - realized_fwd / implied_vol,
     })
 
 
@@ -46,6 +51,8 @@ def vrp_summary(df: pd.DataFrame, cfg: dict, contracts=(1, 2), lags: int | None 
             sub = df.loc[m]
             v = sub[f"vrp{k}_vol"].dropna()
             t = hac_ols(v * 100, None, lags).loc["const"]
+            rel = sub[f"vrp{k}_rel"].dropna() * 100
+            t_rel = hac_ols(rel, None, lags).loc["const"]
             rows.append({
                 "contract": k, "period": name, "n_days": len(v),
                 "ovx_mean_volpts": sub.loc[v.index, "ovx"].mean() * 100,
@@ -53,5 +60,6 @@ def vrp_summary(df: pd.DataFrame, cfg: dict, contracts=(1, 2), lags: int | None 
                 "vrp_mean_volpts": v.mean() * 100, "vrp_median_volpts": v.median() * 100,
                 "share_positive": (v > 0).mean(), "t_classic": t["t_classic"], "t_hac": t["t_hac"],
                 "vrp_var_mean": sub[f"vrp{k}_var"].mean(),
+                "vrp_rel_mean_pct": rel.mean(), "vrp_rel_median_pct": rel.median(), "t_hac_rel": t_rel["t_hac"],
             })
     return pd.DataFrame(rows).set_index(["contract", "period"])

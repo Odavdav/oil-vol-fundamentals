@@ -42,6 +42,7 @@ def nymex_bday() -> CustomBusinessDay:
     return CustomBusinessDay(holidays=nymex_holidays())
 
 
+@lru_cache(maxsize=None)
 def wti_expiry(delivery_month: pd.Period) -> pd.Timestamp:
     """Last trading day of the WTI contract for `delivery_month`.
 

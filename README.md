@@ -9,15 +9,15 @@ Do WTI crude oil options pay a volatility risk premium, can physical fundamental
 Calibration period 2007-05 → 2015-12, out-of-sample test period 2016-01 → 2024-04. Every rule and threshold was chosen on the calibration period only. t-stats are Newey-West (HAC, 21 lags) because the 21-day windows overlap.
 
 1. **The premium exists.** OVX (oil implied vol) was above the volatility realized over the next month on the second WTI future on **75% of days**, by **3.9 vol points** on average. The premium is significant in 2007–2015 (t = 6.5) and borderline in 2016–2024 (t = 1.95; 5.8 without February–June 2020). Its distribution has a strong negative skew: small gains most of the time, large losses in crashes.
+   - **In relative terms**, options price about **11% more vol than what follows** (median 17%). The relative premium is significant in both periods (t = 7.0 and 2.4) and doesn't depend on the vol level: the premium is roughly proportional to vol.
 2. **Fundamentals don't time it reliably.** Of four candidate variables, only Cushing stocks predicted the premium in-sample (t = 2.7), and that rule failed out of sample. A VIX filter and an OPEC+ event trade, both tested afterwards, added nothing. What does hold in both periods:
    - **OPEC+ meeting days** move the market (daily vol about 1.4× normal); EIA stock releases don't.
    - **In a backwardated market**, rallies lower implied vol much less than in contango. This is the signature of call skew, measured without any strike-level option data.
-3. **A delta-hedged short straddle captures the premium out of sample, but thinly.** At USD 10k vega per vol point it earns **USD 339k a year in 2016–2024, with a Sharpe of 0.55** and a maximum drawdown of USD 1.3m. Most of that profit comes from 2020–2024. The edge disappears if OVX overstates the at-the-money vol you can actually sell by more than **2.6 vol points**.
-4. **The P&L is explained.** Daily P&L follows the gamma–theta formula ½ΓF²(σ²Δt − R²) with a correlation of 0.99. The greek attribution leaves 2.5% unexplained on ordinary days; the gap grows only near expiry and in crashes, where any second-order expansion breaks down. An exact repricing decomposition explains every month.
+3. **A delta-hedged short straddle captures the premium out of sample, but thinly.** Run as 21 staggered books with USD 10k of vega in total, it earns **USD 319k a year in 2016–2024, with a Sharpe of 0.60** and a maximum drawdown of USD 1.4m. Most of that profit comes from 2021–2024. The edge disappears if OVX overstates the at-the-money vol you can actually sell by more than **about 2.5 vol points**.
+4. **The P&L is explained.** Daily P&L follows the gamma–theta formula ½ΓF²(σ²Δt − R²) with a correlation of 0.99. The greek attribution leaves 2.4% unexplained on ordinary days; the gap grows only near expiry and in crashes, where any second-order expansion breaks down. An exact repricing decomposition explains every month.
 
 **Write-ups**
 - [Technical note](report/technical_note.pdf) (4 pages): method, results and limits.
-- [Trade note](report/trade_note.pdf) (1 page): a current-market view on selling WTI vol around the 29 Nov 2026 OPEC+ meeting, with instrument, vega size, risk and exit rules.
 
 ## Method in brief
 
@@ -28,8 +28,8 @@ Calibration period 2007-05 → 2015-12, out-of-sample test period 2016-01 → 20
   - Stock deviations are measured against the same week of past years only.
   - Tests check that removing or changing future data leaves past values unchanged.
 - **Backtest:**
-  - Each cycle sells a 30-day ATM straddle, priced with Black-76 at OVX.
-  - The position is delta-hedged daily with futures and held to expiry.
+  - The strategy runs **21 staggered books**, one trading day apart, with the total vega split equally. Each book sells a 30-day ATM straddle, priced with Black-76 at OVX, holds it to expiry and sells the next one. A new straddle is sold almost every day, as a desk would run a rolling option programme, so the result doesn't depend on an arbitrary start date.
+  - Positions are delta-hedged daily with futures.
   - Costs: 0.5 vol pt per option sale and $7 per futures contract.
   - Sensitivities: selling at OVX − 0 to 5 pts, costs ×0/×1/×2, daily vs weekly hedging.
 
@@ -46,7 +46,8 @@ src/                    library (notebooks only call these functions)
   backtest.py           straddle engine, metrics, sensitivities
   attribution.py        greek and exact P&L attribution, gamma-theta check
   event_strategy.py     exploratory OPEC+ event trade
-  trade_note.py, report_*.py   current-market inputs and PDF builders
+  ovx_atm_gap.py        OVX-method vol vs at-the-money vol on a USO option snapshot
+  report_technical_note.py     PDF builder
 notebooks/              01 curve, 02 VRP, 03 fundamentals, 04 strategy (run, with outputs)
 tests/                  Black-76 identities, rolls, no look-ahead, backtest consistency (27 tests)
 data/raw/               untouched downloads + SOURCES.md (URLs, dates, checks) + OPEC meeting list
@@ -63,19 +64,29 @@ python -m src.data_loader                      # builds data/processed/ from dat
 pytest                                         # 27 tests
 jupyter nbconvert --to notebook --execute --inplace notebooks/0*.ipynb
 python -m src.report_technical_note            # report/technical_note.pdf
-python -m src.report_trade_note                # report/trade_note.pdf
 ```
 
 Python ≥ 3.11. Raw data is committed; everything in `data/processed/`, `figures/` and `report/` is regenerated by the commands above.
 
 ## Limits
 
-- **OVX is not WTI at-the-money vol.** It is computed on USO options with the VIX method, so it includes the smile, and USO changed its roll policy in 2020. The gap is covered by the sell-offset sensitivity, but not measured historically.
+- **OVX is not WTI at-the-money vol.** It is computed on USO options with the VIX method, so it includes the smile, and USO changed its roll policy in 2020. The gap is covered by the sell-offset sensitivity, but not measured historically. Examples from a snapshot of USO options at the 20 Nov 2026 close (OVX on 19 Nov: 50.7), per expiry, OVX-method vol vs at-the-money vol ([data](data/raw/ovx_atm_gap_examples.csv), method in `src/ovx_atm_gap.py`):
+
+  | Expiry (days) | OVX-method vol | ATM vol | Gap |
+  |---|---|---|---|
+  | 6 | 51.7 | 50.1 | +1.6 |
+  | 8 | 50.0 | 48.2 | +1.8 |
+  | 13 | 48.4 | 48.4 | 0.0 |
+  | 15 | 51.3 | 50.6 | +0.7 |
+  | 22 | 49.9 | 50.5 | −0.6 |
+
+  On that day the gap stayed below the 2.5-pt break-even, but it is one calm-market day; it is likely larger when the smile steepens in a crisis.
+- **Closing times differ.** NYMEX settles WTI futures at 2:30 pm ET, while OVX closes around 4:15 pm ET. Entry prices and daily marks combine a vol and a futures price taken almost two hours apart, which adds noise to the vega P&L (and slightly to the hedge).
 - **No bid-ask or skew data.** Option costs are assumptions, and strikes are exactly at the money.
-- **EIA futures data end on 2024-04-05.** The trade note uses Yahoo Finance contract prices.
+- **EIA futures data end on 2024-04-05.**
 - **Stock release dates are approximated** by a Wednesday rule (Thursday in holiday weeks).
 - **The OPEC+ meeting list is hand-built** and checked by hand against official OPEC releases (3 of 70 study-period rows rely on trade press because no release exists).
-- **Capital, margin and crisis liquidity are not modelled.** The Sharpe ratio is computed on P&L, and it understates the risk of a short-gamma book whose drawdown equals about four years of average P&L.
+- **Capital, margin and crisis liquidity are not modelled.** The Sharpe ratio is computed on P&L, and it understates the risk of a short-gamma book whose drawdown equals about four and a half years of average P&L.
 
 ## Acknowledgements
 

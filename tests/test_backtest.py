@@ -16,11 +16,18 @@ def setup():
     return cfg, df, cycles
 
 
-def test_cycles_do_not_overlap_and_options_expire_before_futures(setup):
-    _, _, cyc = setup
-    assert (cyc["start"].iloc[1:].to_numpy() == cyc["expiry"].iloc[:-1].to_numpy()).all()
+def test_books_are_staggered_and_cycles_chain_within_each_book(setup):
+    cfg, df, cyc = setup
+    n = cfg["backtest"]["n_books"]
+    assert cyc["book"].nunique() == n
+    first = cyc.groupby("book")["i_start"].min().sort_index()
+    assert (np.diff(first.to_numpy()) == 1).all()                         # one trading day apart
+    for _, b in cyc.groupby("book"):
+        b = b.sort_values("start")
+        assert (b["start"].iloc[1:].to_numpy() == b["expiry"].iloc[:-1].to_numpy()).all()
     assert (cyc["expiry"] < cyc["underlying_expiry"]).all()
     assert ((cyc["expiry"] - cyc["start"]).dt.days <= 30).all()
+    np.testing.assert_allclose(cyc["vega_share"], 1 / n)
 
 
 def test_option_pnl_equals_full_repricing(setup):
@@ -35,7 +42,8 @@ def test_initial_vega_and_hedge(setup):
     cfg, df, cyc = setup
     long = B.run_backtest(df, cfg, cyc.iloc[:10])
     first = long.groupby("cycle").head(1)
-    np.testing.assert_allclose(first["notional_bbl"] * first["vega"] / 100, cfg["backtest"]["vega_usd_per_volpt"])
+    np.testing.assert_allclose(first["notional_bbl"] * first["vega"] / 100,
+                               cfg["backtest"]["vega_usd_per_volpt"] / cfg["backtest"]["n_books"])
     np.testing.assert_allclose(first["hedge_bbl"], first["notional_bbl"] * first["delta"])
     assert (long.groupby("cycle")["hedge_bbl"].last() == 0).all()          # unwound at expiry
 

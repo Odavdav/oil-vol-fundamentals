@@ -10,17 +10,33 @@ import pandas as pd
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.fonts import addMapping
 from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table,
                                 TableStyle)
 
 from src import fundamentals as F
 from src.data_loader import ROOT, load_config, load_processed
-from src.report_trade_note import register_fonts
 from src.vol import vrp_summary
 
 PROC, FIG = ROOT / "data/processed", ROOT / "figures"
 GRID, INK2 = colors.HexColor("#e1e0d9"), colors.HexColor("#52514e")
+FONT_DIR = "/System/Library/Fonts/Supplemental/"
+
+
+def register_fonts() -> str:
+    """Arial (TrueType) has the glyphs the built-in Helvetica lacks (≈, −, ≥). Falls back to Helvetica."""
+    try:
+        for name, f in [("Arial", "Arial.ttf"), ("Arial-Bold", "Arial Bold.ttf"), ("Arial-Italic", "Arial Italic.ttf"),
+                        ("Arial-BoldItalic", "Arial Bold Italic.ttf")]:
+            pdfmetrics.registerFont(TTFont(name, FONT_DIR + f))
+        addMapping("Arial", 0, 0, "Arial"); addMapping("Arial", 1, 0, "Arial-Bold")
+        addMapping("Arial", 0, 1, "Arial-Italic"); addMapping("Arial", 1, 1, "Arial-BoldItalic")
+        return "Arial"
+    except Exception:
+        return "Helvetica"
 
 
 def styles():
@@ -96,7 +112,8 @@ def build() -> None:
     s.append(P(
         f"<b>Summary.</b> Oil options are on average priced above the volatility that follows: OVX exceeded the next month's realized vol of the "
         f"second WTI future by {vrp.loc[(2, 'full'), 'vrp_mean_volpts']:.1f} vol points on average and on {vrp.loc[(2, 'full'), 'share_positive']:.0%} of days, "
-        f"with a strongly negatively skewed distribution. A delta-hedged short straddle sized at USD 10k vega per vol point captures it out of sample "
+        f"with a strongly negatively skewed distribution; in relative terms options price about {vrp.loc[(2, 'full'), 'vrp_rel_mean_pct']:.0f}% more vol than what follows. "
+        f"A delta-hedged short-straddle programme (21 staggered books, USD 10k vega in total) captures it out of sample "
         f"(2016–2024: {k(u_t.annual_pnl_usd)} a year, Sharpe {u_t.sharpe:.2f}, max drawdown {m(u_t.max_drawdown_usd)}), but the edge is thin: it disappears if "
         f"OVX overstates the tradable at-the-money vol by more than {be_u:.1f} points. Physical fundamentals did not time it reliably: the only "
         f"fundamental selected in-sample (Cushing stocks) failed out of sample, and neither the VIX nor an OPEC+ event trade added value."))
@@ -121,12 +138,13 @@ def build() -> None:
         "all t-statistics are <b>Newey-West (HAC, 21 lags)</b>, shown next to classic ones."))
 
     s.append(H("2. The volatility risk premium"))
-    s.append(P("VRP<sub>t</sub> = OVX<sub>t</sub>/100 − realized vol over t+1…t+21 (zero-mean, roll-adjusted log returns, annualized with √252)."))
-    rows = [["Underlying", "Period", "OVX", "Realized", "Mean VRP", "Median", "% days > 0", "t classic", "t HAC"]]
+    s.append(P("VRP<sub>t</sub> = OVX<sub>t</sub>/100 − realized vol over t+1…t+21 (zero-mean, roll-adjusted log returns, annualized with √252); vol points. Rel. VRP = 1 − realized / OVX."))
+    rows = [["Contract", "Period", "OVX", "Real.", "VRP", "Median", "% &gt; 0", "t class.", "t HAC", "Rel. VRP", "t HAC rel."]]
     for (kk, p), r in vrp.iterrows():
-        rows.append([f"contract {kk}", p, f"{r.ovx_mean_volpts:.1f}", f"{r.rv_fwd_mean_volpts:.1f}", f"{r.vrp_mean_volpts:+.2f}",
-                     f"{r.vrp_median_volpts:+.2f}", f"{r.share_positive:.0%}", f"{r.t_classic:.1f}", f"<b>{r.t_hac:.2f}</b>"])
-    s.append(table(rows, S, [20, 20, 13, 16, 17, 15, 17, 16, 14]))
+        rows.append([f"{kk}", p, f"{r.ovx_mean_volpts:.1f}", f"{r.rv_fwd_mean_volpts:.1f}", f"{r.vrp_mean_volpts:+.2f}",
+                     f"{r.vrp_median_volpts:+.2f}", f"{r.share_positive:.0%}", f"{r.t_classic:.1f}", f"<b>{r.t_hac:.2f}</b>",
+                     f"{r.vrp_rel_mean_pct:.1f}%", f"{r.t_hac_rel:.2f}"])
+    s.append(table(rows, S, [15, 19, 11, 12, 13, 14, 12, 15, 13, 16, 17]))
     s.append(Spacer(1, 3))
     s.append(P(
         f"The premium is significant over 2007–2015 (t<sub>HAC</sub> {vrp.loc[(2, 'calibration'), 't_hac']:.1f}) and only borderline over 2016–2024 "
@@ -134,7 +152,11 @@ def build() -> None:
         f"{vrp_ex.vrp_mean_volpts:+.1f} pts (t<sub>HAC</sub> {vrp_ex.t_hac:.1f}). Classic t-stats are 3–4× too large because consecutive observations "
         "share 20 of their 21 days. The distribution is what a short-vol seller should expect: positive three days out of four, around +9 pts when "
         "positive and −12 pts when negative, skewness −3.1. In variance terms the test-period mean is even negative — squared spikes dominate. "
-        "The VRP is smaller on contract 1 because front-month vol is higher (Samuelson effect: 37.4% vs 35.7% annualized, excluding 2020)."))
+        "The VRP is smaller on contract 1 because front-month vol is higher (Samuelson effect: 37.4% vs 35.7% annualized, excluding 2020). "
+        f"<b>Relative VRP</b> (1 − realized / OVX, column Rel. VRP): options price on average {vrp.loc[(2, 'full'), 'vrp_rel_mean_pct']:.0f}% more vol than is then realized "
+        f"(median {vrp.loc[(2, 'full'), 'vrp_rel_median_pct']:.0f}%), significant in both periods (t<sub>HAC</sub> {vrp.loc[(2, 'calibration'), 't_hac_rel']:.1f} and "
+        f"{vrp.loc[(2, 'test'), 't_hac_rel']:.1f}). The vol-points premium rises with the OVX level; the relative premium does not (15%, 13% and 12% of OVX "
+        "from the lowest to the highest OVX tercile in 2007–15): the premium is roughly proportional to the level of vol."))
     s.append(fig("02_ovx_vs_realized", 168, S, "Figure 1 — OVX vs the realized vol of contract 2 over the following 21 trading days.", 0.4))
 
     s.append(H("3. When is the premium large? Fundamentals, events, asymmetry"))
@@ -148,7 +170,8 @@ def build() -> None:
         f"the gap shrinks to {rc.loc['test', 'difference']:.1f} pts (t {rc.loc['test', 't_hac_difference']:.1f}) and to "
         f"{rc.loc['test ex Feb-Jun 2020', 'difference']:.1f} pts without early 2020. The in-sample effect rests on a few episodes (2008, 2014), and "
         "Cushing stocks fell structurally after 2015, so the signal is off on 72% of test days. A post-hoc test of the VIX, run with the same "
-        "procedure, selects no rule (t 0.6): the median oil VRP rises with the VIX, but so does the crash risk."))
+        "procedure, selects no rule (t 0.6): the median oil VRP rises with the VIX, but so does the crash risk. With the relative VRP as the dependent "
+        "variable, the Cushing effect keeps its sign but weakens (t 1.8 in calibration), and nothing is significant in the test period."))
     s.append(P(
         f"<b>Events.</b> Daily variance on OPEC+ meeting days is {ev.loc[('full', 'opec_meeting_day'), 'vol_ratio_event_vs_normal']:.2f}× normal in vol terms "
         f"(t<sub>HAC</sub> {ev.loc[('full', 'opec_meeting_day'), 't_hac']:.1f}); EIA stock releases add nothing measurable "
@@ -165,31 +188,35 @@ def build() -> None:
 
     s.append(H("4. The strategy: delta-hedged short straddle"))
     s.append(P(
-        "<b>Design.</b> At each cycle start, sell a 30-calendar-day ATM straddle on the future that is contract 2 at entry (followed through any roll), "
-        "priced with Black-76 at OVX and the T-bill rate, sized to USD 10,000 of vega per vol point; delta-hedge daily at settlement with futures "
-        "(fractional contracts); hold to expiry (≈ 19 trading days) and sell the next one. Costs: 0.5 vol pt per option sale and $7 per futures "
-        "contract (half a tick plus fees). The conditional variant trades only when the Cushing rule is on at the cycle start; both variants share "
-        "the same calendar, and a cycle belongs to the period in which it starts."))
+        "<b>Design.</b> The programme runs 21 staggered books, one trading day apart, as a desk runs a rolling option book: each book sells a "
+        "30-calendar-day ATM straddle on the future that is contract 2 at entry (followed through any roll), priced with Black-76 at OVX and the "
+        "T-bill rate; delta-hedges daily at settlement with futures (fractional contracts); holds it to expiry (≈ 20 trading days) and sells the next "
+        "one. A new straddle is thus sold almost every day, and the result does not depend on an arbitrary start date. Total size: USD 10,000 of "
+        "vega per vol point, split equally across books (the P&amp;L is the average of 21 full-size books; hedges are not netted across books). "
+        "Costs: 0.5 vol pt per option sale and $7 per futures contract (half a tick plus fees). The conditional variant sells only when the Cushing "
+        "rule is on at the cycle start; both variants share the same calendar, and a cycle belongs to the period in which it starts."))
     rows = [["", "Unconditional 2007–15", "Unconditional 2016–24", "Conditional 2016–24"]]
     for lab, f in [("Annual P&amp;L", lambda r: k(r.annual_pnl_usd)), ("Annual vol of P&amp;L", lambda r: k(r.annual_vol_usd)),
                    ("Sharpe (P&amp;L / vol)", lambda r: f"{r.sharpe:.2f}"), ("Max drawdown", lambda r: m(r.max_drawdown_usd)),
                    ("Worst month", lambda r: f"{k(r.worst_month_usd)} ({r.worst_month})"), ("Skewness (daily)", lambda r: f"{r.skew_daily:.1f}"),
-                   ("Profitable cycles", lambda r: f"{r.hit_rate_cycles:.0%} of {r.n_cycles:.0f}"),
+                   ("Profitable cycles (all books)", lambda r: f"{r.hit_rate_cycles:.0%} of {r.n_cycles:,.0f}"),
                    ("Days invested", lambda r: f"{r.share_days_invested:.0%}"), ("Total costs", lambda r: m(r.total_costs_usd))]:
         rows.append([lab, f(u_c), f(u_t), f(c_t)])
     s.append(KeepTogether([table(rows, S, [36, 42, 42, 42])]))
     s.append(Spacer(1, 3))
     s.append(P(
-        f"<b>Out of sample, selling every month works but thinly; the Cushing rule does not help.</b> The unconditional strategy keeps about 2.6 vol "
-        f"pts of vega per cycle after costs. Its test-period profit is uneven: about $0.1m a year in 2016–2019 (Sharpe 0.26), then strong in 2020–2024 "
-        f"— 2020 itself ends positive, because straddles sold at OVX levels of 60–100 after the crash earned more than March lost. The conditional "
-        f"variant sells only 30 of 107 test cycles; its smaller drawdown comes from being out of the market, not from better timing."))
-    s.append(fig("04_cumulative_pnl", 168, S, "Figure 4 — Cumulative P&amp;L, USD 10k vega per vol point, after costs.", 0.4))
+        f"<b>Out of sample, always selling works but thinly; the Cushing rule does not help.</b> The unconditional programme keeps about 2.5 vol "
+        f"pts of vega per cycle after costs. Its test-period profit is uneven: $0.13m a year in 2016–2019 (Sharpe 0.35), $0.39m in 2020 — positive "
+        f"overall, because straddles sold at OVX levels of 60–100 after the crash earned more than March lost — and $0.52m a year in 2021–2024 "
+        f"(Sharpe 1.39). The conditional variant sells only 635 of 2,238 test cycles; its smaller drawdown comes from being out of the market, "
+        f"not from better timing."))
+    s.append(fig("04_cumulative_pnl", 168, S, "Figure 4 — Cumulative P&amp;L, 21 staggered books, USD 10k vega in total, after costs.", 0.4))
     s.append(P(
         f"<b>Sensitivities (test period).</b> The decisive assumption is the selling price. OVX uses the VIX method on USO options, so it includes the "
         f"smile and sits above at-the-money vol. Applying an offset to both the sale and the daily marks, the strategy breaks even when OVX overstates "
-        f"the tradable vol by <b>{be_u:.1f} pts</b> ({be_c:.1f} for the conditional variant). A one-day snapshot of USO options (20 Nov 2026) "
-        f"suggests a gap of 0–1.5 pts: a positive but small margin. Doubling all costs lowers the Sharpe from "
+        f"the tradable vol by <b>{be_u:.1f} pts</b> ({be_c:.1f} for the conditional variant). A snapshot of USO options at the 20 Nov 2026 close "
+        f"shows gaps between the OVX-method vol and the at-the-money vol of +1.6, +1.8, 0.0, +0.7 and −0.6 pts on expiries of 6 to 22 days: below "
+        f"the break-even on a calm day, but one day is not a history. Doubling all costs lowers the Sharpe from "
         f"{ch.loc[('unconditional', 1, 1), 'sharpe']:.2f} to {ch.loc[('unconditional', 1, 2), 'sharpe']:.2f}; weekly instead of daily hedging gives "
         f"the same Sharpe ({ch.loc[('unconditional', 5, 1), 'sharpe']:.2f}) with more P&amp;L and more volatility."))
     s.append(fig("04_breakeven_offset", 120, S, "Figure 5 — Test-period annual P&amp;L when selling at OVX minus 0–5 vol points.", 0.5))
@@ -197,9 +224,9 @@ def build() -> None:
         f"<b>Checks.</b> (i) The engine's option P&amp;L equals full Black-76 repricing every day (unit test). (ii) Daily P&amp;L from futures moves and time "
         f"follows ½ΓF²(σ²Δt − R²) with a correlation of {corr_far:.2f} when more than 5 days remain. (iii) Attribution: with greeks at the previous close "
         f"(delta, gamma, vanna, volga, theta, vega), the unexplained residual is {res_calm:.1f}% of the gross components on ordinary days and "
-        f"{res_all:.1f}% overall; it concentrates in the last five days before expiry (gamma explodes) and on extreme days (March 2020: 10–25% daily moves, "
-        f"OVX tripling), where no second-order expansion can work. An exact sequential repricing (futures, then time, then vol) explains every month "
-        f"fully. The worst months in both periods (March 2009, March 2020, March 2022, August 2019) are futures-move (gamma) losses partly offset by theta; "
+        f"{res_all:.1f}% overall; it concentrates in the last five days before expiry (gamma explodes) and on extreme days (March 2020: daily moves up to 28% and "
+        f"OVX tripling; September 2019: +13% after the Abqaiq attack), where no second-order expansion can work. An exact sequential repricing (futures, then time, then vol) explains every month "
+        f"fully. The worst months (March 2009, August 2015, March 2020, September 2019, November 2021) are futures-move (gamma) losses partly offset by theta; "
         f"the vol leg adds at most $0.1m."))
     s.append(P(
         f"<b>Exploratory OPEC+ event trade.</b> Designed after the event study: sell the same straddle at the close before a <i>scheduled</i> meeting and "
@@ -213,9 +240,10 @@ def build() -> None:
     s.append(P(
         "<b>Limits.</b> OVX is computed on USO options with the VIX method: it approximates, and on average overstates, WTI at-the-money implied vol, "
         "and USO's roll policy changed in 2020. There are no bid-ask or skew data, so option costs and the OVX–ATM gap are assumptions covered by "
-        "sensitivities; strikes are exactly at the money. EIA futures data end on 2024-04-05. Stock release dates follow a Wednesday rule. The OPEC "
+        "sensitivities; strikes are exactly at the money. Closing times differ: NYMEX settles WTI at 2:30 pm ET while OVX closes around 4:15 pm ET, so "
+        "entries and daily marks combine a vol and a price taken almost two hours apart, which adds noise to the vega P&amp;L. EIA futures data end on 2024-04-05. Stock release dates follow a Wednesday rule. The OPEC "
         "list is hand-built (checked by hand; 3 of 70 rows rely on trade press because no OPEC release exists). Capital, margin and crisis liquidity are not modelled, so the Sharpe ratio is on "
-        "P&amp;L, and its symmetric treatment of risk understates a short-gamma book whose drawdown equals about four years of average P&amp;L."))
+        "P&amp;L, and its symmetric treatment of risk understates a short-gamma book whose drawdown equals about four and a half years of average P&amp;L."))
     s.append(P(
         "<b>Next steps with better data.</b> (1) Price the trade on WTI option settlements by strike and expiry (CME data) to measure the true OVX–ATM gap "
         "and remove the main uncertainty. (2) Isolate the event premium of OPEC+ meetings with options expiring just before and just after each "

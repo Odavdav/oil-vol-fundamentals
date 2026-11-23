@@ -29,8 +29,8 @@ Files in this folder are untouched downloads (only renamed). Never edit them by 
 
 Columns: `date, type, decision, meeting, verified, source, notes`
 (`meeting`, `verified`, `notes` added to the planned schema for traceability). Rebuilt and checked by hand in a browser
-(2026-11-21): 100 rows, 2007-09-11 → 2026-11-01; **70 rows fall in the study period** (≤ 2024-04-05), the rest is context
-for the trade note only.
+(2026-11-21): 100 rows, 2007-09-11 → 2026-11-01; **70 rows fall in the study period** (≤ 2024-04-05), the later rows (to 2026-11)
+are kept for reference but not used.
 
 - **Scope:** every OPEC Conference meeting (to 2020-03), every OPEC and non-OPEC Ministerial Meeting (ONOMM, from 2016-12),
   and every announcement of the group of OPEC+ countries making voluntary cuts (from 2023-04). When a Conference and an ONOMM
@@ -73,18 +73,10 @@ for the trade note only.
   to the next trading day) with decision and meeting name, `is_calibration`.
 - `data/processed/weekly_stocks.csv`: weekly stocks with their computed release date.
 
-## Current-market data (trade note only, never used in the backtests)
+## OVX vs at-the-money vol (`ovx_atm_gap_examples.csv`)
 
-Downloaded 2026-11-21 with `yfinance` (Yahoo Finance), daily, 2026-01-02 → 2026-11-20, columns date, Open, High, Low, Close, Volume (USD/bbl). Individual NYMEX WTI contracts, so no roll adjustment is needed:
-
-| File | Yahoo ticker | Contract |
-|---|---|---|
-| `yahoo_CL_front.csv` | `CL=F` | Yahoo continuous front month (rolls without adjustment: not used for returns) |
-| `yahoo_CLZ26.csv` | `CLZ26.NYM` | Dec 2026 (expired 2026-11-20) |
-| `yahoo_CLF27.csv` | `CLF27.NYM` | Jan 2027 = contract 1 from 2026-11-23 |
-| `yahoo_CLG27.csv` | `CLG27.NYM` | Feb 2027 = contract 2 from 2026-11-23 (trade-note underlying) |
-| `yahoo_CLH27.csv` | `CLH27.NYM` | Mar 2027 = contract 3 |
-| `yahoo_CLJ27.csv` | `CLJ27.NYM` | Apr 2027 = contract 4 |
-| `yahoo_CLK27.csv` | `CLK27.NYM` | May 2027 |
-
-Checks: no missing closes; CL=F equals CLZ26 on the last days; no gaps. OVX/VIX re-downloaded the same day were identical to the files above. Next OPEC+ ministerial meeting (42nd ONOMM): 2026-11-29 (Sunday), from the 41st ONOMM communiqué (https://spa.gov.sa/en/N2608060).
+Examples of the gap between a VIX-style vol (the OVX method, all strikes) and the at-the-money implied vol on USO
+options, per expiry, from the USO option chain on Yahoo Finance at the 20 Nov 2026 close (OVX on 19 Nov: 50.7).
+Computed with the method now in `src/ovx_atm_gap.py`; the raw chain of that day was not saved. New snapshots
+(`python -m src.ovx_atm_gap`, during US market hours) save the raw chain as `uso_options_YYYY-MM-DD.csv`.
+It measures only the smile part of the OVX–ATM gap, on USO options, not WTI futures options.

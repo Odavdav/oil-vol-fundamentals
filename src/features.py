@@ -40,7 +40,7 @@ def build_features(cfg: dict, panel: pd.DataFrame) -> pd.DataFrame:
         df[f"rv{k}_fwd"] = realized_vol(df[f"r{k}"], w, ann, forward=True)
         df[f"rv{k}_bwd"] = realized_vol(df[f"r{k}"], w, ann, forward=False)
         v = vrp(df["ovx"], df[f"rv{k}_fwd"])
-        df[f"vrp{k}_vol"], df[f"vrp{k}_var"] = v["vrp_vol"], v["vrp_var"]
+        df[f"vrp{k}_vol"], df[f"vrp{k}_var"], df[f"vrp{k}_rel"] = v["vrp_vol"], v["vrp_var"], v["vrp_rel"]
     # Flag forward windows that include the negative-price episode for contract 1.
     neg = (prices["f1_usd_bbl"] <= 0).astype(int)
     df["c1_window_has_negative_price"] = neg[::-1].rolling(w + 1, min_periods=1).max()[::-1].astype(bool)

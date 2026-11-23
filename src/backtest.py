@@ -1,16 +1,21 @@
 """Delta-hedged short ATM straddle on WTI futures, priced with Black-76 at OVX.
 
 Mechanics (all parameters in config `backtest`):
-- Cycles: a straddle is sold at the close of a cycle start date, with expiry on the last trading day
-  on or before start + 30 calendar days. It is held to expiry (settled at intrinsic value) and the next
-  straddle is sold at the same close. One position at a time; ~21 trading days per cycle.
+- Books: the strategy runs `n_books` (21) staggered books. Book b starts b trading days after the first
+  date, so a new straddle is sold almost every day and the result does not depend on an arbitrary start
+  date (the usual way a desk runs a rolling option programme). Each book carries 1/n_books of the total
+  vega; the strategy P&L is the sum over books, i.e. the average of n_books full-size books. Hedges are
+  computed per book and not netted across books (conservative for costs).
+- Cycles (within a book): a straddle is sold at the close of a cycle start date, with expiry on the last
+  trading day on or before start + 30 calendar days. It is held to expiry (settled at intrinsic value) and
+  the book sells the next straddle at the same close: one position per book, ~20 trading days per cycle.
 - Underlying: the futures contract that is "contract 2" at entry, i.e. a fixed delivery month followed
   through any roll during the cycle (it may become contract 1). If that contract expires on or before
   the option expiry, contract 3 is used instead.
 - Strike = futures settlement at entry (exact ATM; listed strikes are discrete, ignored).
 - Vol = OVX/100 minus a sell offset, used both at entry and for the daily marks (so the offset
   lowers the premium without creating a fake day-1 loss). Rate = 3-month T-bill /100.
-- Size: initial straddle vega = `vega_usd_per_volpt` (USD per vol point).
+- Size: total initial vega = `vega_usd_per_volpt` (USD per vol point), split equally across books.
 - Hedge: futures position = straddle delta x notional, rebalanced at settlement every `hedge_every`
   trading days (1 = daily, 5 = weekly) and unwound at expiry. Fractional contracts allowed.
 - Cash: the premium received earns the T-bill rate (consistent with Black-76 discounting); interest
@@ -67,20 +72,26 @@ def make_cycle(days: pd.DatetimeIndex, fm_ord: np.ndarray, i: int, j: int, bc: d
 
 
 def build_cycles(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
-    """Chain of non-overlapping cycles over the whole sample (shared by all variants)."""
+    """All cycles of the `n_books` staggered books (shared by all variants). Within a book, cycles are
+    chained back to back; book b starts b trading days after the first date with an OVX value.
+    Column `vega_share` = 1/n_books (each position carries that share of the total vega)."""
     bc = cfg["backtest"]
+    n_books = int(bc.get("n_books", 1))
     days = df.index
     fm_ord = front_month_ordinals(days)
-    rows, i = [], int(np.argmax(df["ovx_volpts"].notna().to_numpy()))
-    while True:
-        start = days[i]
-        target = start + pd.Timedelta(days=bc["option_days_to_expiry_cal"])
-        j = days.searchsorted(target, side="right") - 1
-        if target > days[-1] or j <= i:
-            break
-        rows.append(make_cycle(days, fm_ord, i, j, bc))
-        i = j
-    cyc = pd.DataFrame(rows)
+    first = int(np.argmax(df["ovx_volpts"].notna().to_numpy()))
+    rows = []
+    for book in range(n_books):
+        i = first + book
+        while True:
+            start = days[i]
+            target = start + pd.Timedelta(days=bc["option_days_to_expiry_cal"])
+            j = days.searchsorted(target, side="right") - 1
+            if target > days[-1] or j <= i:
+                break
+            rows.append({**make_cycle(days, fm_ord, i, j, bc), "book": book, "vega_share": 1 / n_books})
+            i = j
+    cyc = pd.DataFrame(rows).sort_values(["start", "book"]).reset_index(drop=True)
     cyc.index.name = "cycle"
     return cyc
 
@@ -109,15 +120,17 @@ def run_backtest(df: pd.DataFrame, cfg: dict, cycles: pd.DataFrame, active=None,
     """Simulate the strategy. Returns a long table: one row per (cycle, day), with marks, greeks,
     hedge and P&L components (USD). `active` = boolean per cycle (None = all cycles traded)."""
     bc = cfg["backtest"]
-    vega_target = bc["vega_usd_per_volpt"]
     sigma_all = (df["ovx_volpts"].ffill() - sell_offset_volpts).to_numpy() / 100   # OVX gaps: last value
     r_all = (df["tbill_pct"].ffill() / 100).to_numpy()
     if (sigma_all[~np.isnan(sigma_all)] <= 0.01).any():
         raise ValueError("sell offset too large: implied vol <= 1%")
     active = np.ones(len(cycles), bool) if active is None else np.asarray(active, bool)
     fm_ord = front_month_ordinals(df.index)
-    out = []
+    has_share = "vega_share" in cycles.columns
+    cols = {k: [] for k in ["cycle", "date", "F", "K", "T", "sigma", "r", "dt", "notional_bbl", "V", "delta", "gamma",
+                            "vega", "hedge_bbl", "option_pnl", "hedge_pnl", "carry", "cost"]}
     for cid, c in cycles.loc[active].iterrows():
+        vega_target = bc["vega_usd_per_volpt"] * (c.vega_share if has_share else 1.0)
         i0 = c.i_start
         i1 = int(c.i_exit) if "i_exit" in c and not pd.isna(c.i_exit) else c.i_expiry
         early = i1 < c.i_expiry
@@ -133,8 +146,8 @@ def run_backtest(df: pd.DataFrame, cfg: dict, cycles: pd.DataFrame, active=None,
         notional_bbl = vega_target / (g["vega"][0] / 100)          # vega per vol pt per bbl
         # hedge in barrels of futures, rebalanced every `hedge_every` days, flat at expiry
         rebal = (np.arange(len(dates)) % hedge_every == 0)
-        h = np.where(rebal, notional_bbl * g["delta"], np.nan)
-        h = pd.Series(h).ffill().to_numpy().copy()
+        last_rebal = np.maximum.accumulate(np.where(rebal, np.arange(len(dates)), 0))
+        h = (notional_bbl * g["delta"])[last_rebal]
         h[-1] = 0.0
         dt = np.r_[0.0, np.diff(dates).astype("timedelta64[D]").astype(float) / 365.0]
         option_pnl = -notional_bbl * np.r_[0.0, np.diff(V)]
@@ -147,15 +160,17 @@ def run_backtest(df: pd.DataFrame, cfg: dict, cycles: pd.DataFrame, active=None,
         if early:   # buy back before expiry: pay the half spread again, on the vega left
             entry_cost[-1] += cost_mult * bc["entry_cost_volpt"] * notional_bbl * g["vega"][-1] / 100
         cost = fut_cost + entry_cost
-        out.append(pd.DataFrame({
-            "cycle": cid, "date": dates, "F": F, "K": K, "T": T, "sigma": sig, "r": r, "dt": dt,
-            "notional_bbl": notional_bbl, "V": V, "delta": g["delta"], "gamma": g["gamma"], "vega": g["vega"],
-            "hedge_bbl": h, "option_pnl": option_pnl, "hedge_pnl": hedge_pnl, "carry": carry,
-            "cost": cost, "pnl": option_pnl + hedge_pnl + carry - cost,
-        }))
-    if not out:
+        n = len(dates)
+        for k, v in [("cycle", np.full(n, cid)), ("date", dates.to_numpy()), ("F", F), ("K", np.full(n, K)), ("T", T),
+                     ("sigma", sig), ("r", r), ("dt", dt), ("notional_bbl", np.full(n, notional_bbl)), ("V", V),
+                     ("delta", g["delta"]), ("gamma", g["gamma"]), ("vega", g["vega"]), ("hedge_bbl", h),
+                     ("option_pnl", option_pnl), ("hedge_pnl", hedge_pnl), ("carry", carry), ("cost", cost)]:
+            cols[k].append(v)
+    if not cols["cycle"]:
         return pd.DataFrame(columns=["cycle", "date", "pnl"])
-    return pd.concat(out, ignore_index=True)
+    out = pd.DataFrame({k: np.concatenate(v) for k, v in cols.items()})
+    out["pnl"] = out["option_pnl"] + out["hedge_pnl"] + out["carry"] - out["cost"]
+    return out
 
 
 def daily_pnl(long: pd.DataFrame, index: pd.DatetimeIndex) -> pd.Series:

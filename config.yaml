@@ -41,6 +41,7 @@ robustness:
 
 backtest:
   underlying_contract: 2
+  n_books: 21                          # staggered books, one trading day apart; total vega split equally
   option_days_to_expiry_cal: 30        # held to expiry (~21 trading days), then the next one is sold
   contract_size_bbl: 1000
   vega_usd_per_volpt: 10000            # initial straddle vega
